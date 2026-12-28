@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Genera la web de Ritmo en la carpeta site/ (con GPS y mapa real al abrirla desde un móvil por HTTPS).
+set -e
+cd "$(dirname "$0")/.."
+rm -rf dist site; CI=1 npx expo export --platform web >/dev/null
+mkdir site; cp dist/_expo/static/js/web/index-*.js site/app.js; cp web/index.html site/index.html
+python3 - <<'P'
+import os,base64
+s=open('site/app.js').read()
+for root,_,fs in os.walk('dist/assets'):
+    for f in fs:
+        p=os.path.join(root,f); u='/'+p[len('dist/'):].replace(os.sep,'/')
+        mime='font/ttf' if f.endswith('.ttf') else 'image/png'
+        s=s.replace('"'+u+'"','"data:%s;base64,%s"'%(mime,base64.b64encode(open(p,'rb').read()).decode()))
+open('site/app.js','w').write(s)
+P
+echo "Listo: carpeta site/"
