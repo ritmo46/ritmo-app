@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Ritmo",
+    "slug": "ritmo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "ritmo",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ritmo.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Ritmo usa tu ubicación para registrar tus carreras y mostrar el tiempo de tu zona."
+      }
+    },
+    "android": {
+      "package": "com.ritmo.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#E5192B"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "INTERNET"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "allowBackup": false
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ritmo necesita tus fotos para tu perfil y tus carreras.",
+          "cameraPermission": "Ritmo usa la cámara para fotos de tus carreras.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ritmo usa tu ubicación para registrar tus carreras y mostrar el tiempo de tu zona."
+        }
+      ],
+      "./plugins/withReleaseSigning"
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0A"
+    },
+    "extra": {
+      "eas": {}
+    }
+  }
+}
