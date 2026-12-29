@@ -47,7 +47,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
       if (ty < 0 || ty >= n) continue;
       const xx = ((tx % n) + n) % n;
       // Estilo Strava: mapa sobrio en tonos grises (claro u oscuro según el tema) para que la ruta destaque.
-      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://${'abc'[(xx + ty) % 3]}.basemaps.cartocdn.com/${t.dark ? 'dark_all' : 'light_all'}/${z}/${xx}/${ty}@2x.png`, l: tx * TS - x0, tp: ty * TS - y0 });
+      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://tile.openstreetmap.org/${z}/${xx}/${ty}.png`, l: tx * TS - x0, tp: ty * TS - y0 });
     }
     const xy = pts.map((p) => { const q = worldPx(p.latitude, p.longitude, z); return { x: q.x - x0, y: q.y - y0, sp: p.sp ?? 0 }; });
     const km: { x: number; y: number; n: number }[] = []; let total = 0;
