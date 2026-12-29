@@ -47,7 +47,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
       if (ty < 0 || ty >= n) continue;
       const xx = ((tx % n) + n) % n;
       // Estilo Strava: mapa sobrio en tonos grises (claro u oscuro según el tema) para que la ruta destaque.
-      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://tile.openstreetmap.org/${z}/${xx}/${ty}.png`, l: tx * TS - x0, tp: ty * TS - y0 });
+      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://${'abc'[(xx + ty) % 3]}.basemaps.cartocdn.com/${t.dark ? 'dark_all' : 'light_all'}/${z}/${xx}/${ty}@2x.png`, l: tx * TS - x0, tp: ty * TS - y0 });
     }
     const xy = pts.map((p) => { const q = worldPx(p.latitude, p.longitude, z); return { x: q.x - x0, y: q.y - y0, sp: p.sp ?? 0 }; });
     const km: { x: number; y: number; n: number }[] = []; let total = 0;
@@ -93,7 +93,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
         {end ? <Circle cx={end.x} cy={end.y} r={5.5} fill={t.accent} stroke="#fff" strokeWidth={2.5} /> : null}
       </Svg> : null}
       {end ? <View pointerEvents="none" style={{ position: 'absolute', left: end.x - avatarSize / 2, top: end.y - avatarSize + 4, width: avatarSize, height: avatarSize, alignItems: 'center' }}><KindAvatar kind={kind} size={avatarSize} /></View> : null}
-      <Text style={{ position: 'absolute', right: 6, bottom: 4, fontSize: 9, color: t.dark ? '#ddd' : '#444', backgroundColor: t.dark ? '#0008' : '#FFF8', paddingHorizontal: 4, borderRadius: 4 }}>© OpenStreetMap · © CARTO</Text>
+      <Text style={{ position: 'absolute', right: 6, bottom: 4, fontSize: 9, color: t.dark ? '#ddd' : '#444', backgroundColor: t.dark ? '#0008' : '#FFF8', paddingHorizontal: 4, borderRadius: 4 }}>© OpenStreetMap</Text>
     </View>
   );
 }

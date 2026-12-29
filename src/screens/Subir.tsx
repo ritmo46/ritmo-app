@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Icon } from '../icons';
@@ -26,12 +26,17 @@ function parseGpx(xml: string) {
   return { km: m / 1000, secs: isNaN(t0) || isNaN(t1) ? 0 : Math.round((t1 - t0) / 1000), name, date: pts[0].t ? new Date(pts[0].t) : null };
 }
 
-export default function Subir({ navigation }: any) {
+export default function Subir({ navigation, route }: any) {
   const { t, s, set } = useApp();
   const [tipo, setTipo] = useState(0); const [title, setTitle] = useState('');
   const [km, setKm] = useState(''); const [h, setH] = useState(''); const [m, setM] = useState(''); const [sec, setSec] = useState('');
   const [fecha, setFecha] = useState(''); const [eff, setEff] = useState('Normal'); const [photo, setPhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
+  const [trazado, setTrazado] = useState<any[] | null>(null);
+  useEffect(() => {
+    const p = route?.params;
+    if (p?.trazado && p.trazado.length > 1) { setTrazado(p.trazado); setKm(String(p.km).replace('.', ',')); setErr(''); setMsg(`Recorrido trazado: ${String(p.km).replace('.', ',')} km. Añade el tiempo y guarda.`); }
+  }, [route?.params?.n]);
 
   const importFile = async () => {
     setErr(''); setMsg('');
@@ -59,9 +64,9 @@ export default function Subir({ navigation }: any) {
     const nombre = title.trim() || `${TIPOS[tipo][0]} ${fecha || 'subida'}`;
     const id = 'u' + Date.now(); const when = fecha || 'Hoy';
     const mm = fecha.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); const ts = mm ? new Date(+mm[3], +mm[2] - 1, +mm[1], 12).getTime() : Date.now();
-    const act = { id, secs, ts, t: nombre, km: Math.round(dist * 100) / 100, pace: `${pm}:${p2(ps)} /km`, time, when, kind: TIPOS[tipo][1], uploaded: true, eff, d: `${when} · ${String(Math.round(dist * 100) / 100).replace('.', ',')} km · ${pm}:${p2(ps)} /km` };
+    const act = { id, secs, ts, t: nombre, km: Math.round(dist * 100) / 100, pace: `${pm}:${p2(ps)} /km`, time, when, kind: TIPOS[tipo][1], uploaded: true, eff, route: trazado || undefined, d: `${when} · ${String(Math.round(dist * 100) / 100).replace('.', ',')} km · ${pm}:${p2(ps)} /km` };
     saveActivity(s, set, act as any); if (photo) set({ runPhotos: { ...s.runPhotos, [nombre + '|' + when]: [photo] } });
-    navigation.replace('Resumen', { a: { title: nombre, km: act.km, pace: act.pace, time, when, kind: act.kind, uploaded: true, eff } });
+    navigation.replace('Resumen', { a: { title: nombre, km: act.km, pace: act.pace, time, when, kind: act.kind, uploaded: true, eff, route: trazado || undefined, id } });
   };
 
   return (
@@ -71,6 +76,10 @@ export default function Subir({ navigation }: any) {
       <Pressable onPress={importFile} style={{ borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.accent, backgroundColor: t.accentSoft, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name="routes" size={22} color={t.accentText} />
         <View style={{ flex: 1 }}><Text style={{ color: t.accentText, fontFamily: ff('700'), fontSize: 15 }}>Importar archivo GPX</Text><Txt muted size={12}>Rellena distancia, tiempo y fecha por ti</Txt></View>
+      </Pressable>
+      <Pressable onPress={() => navigation.navigate('RutaCrear', { modo: 'actividad' })} style={{ borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name="flag" size={22} color={t.text} />
+        <View style={{ flex: 1 }}><Text style={{ color: t.text, fontFamily: ff('700'), fontSize: 15 }}>{trazado ? 'Cambiar el recorrido dibujado' : 'Dibujar el recorrido en el mapa'}</Text><Txt muted size={12}>Marca tu ruta en el mapa y calculo los km</Txt></View>
       </Pressable>
       {msg ? <Txt color="#22C55E" size={13}>{msg}</Txt> : null}
       <Label>Tipo</Label>
