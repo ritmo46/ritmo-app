@@ -47,7 +47,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
       if (ty < 0 || ty >= n) continue;
       const xx = ((tx % n) + n) % n;
       // Estilo Strava: mapa sobrio en tonos grises (claro u oscuro según el tema) para que la ruta destaque.
-      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://${'abc'[(xx + ty) % 3]}.basemaps.cartocdn.com/${t.dark ? 'dark_all' : 'light_all'}/${z}/${xx}/${ty}@2x.png`, l: tx * TS - x0, tp: ty * TS - y0 });
+      tiles.push({ k: `${z}/${xx}/${ty}`, u: `https://tile.openstreetmap.org/${z}/${xx}/${ty}.png`, l: tx * TS - x0, tp: ty * TS - y0 });
     }
     const xy = pts.map((p) => { const q = worldPx(p.latitude, p.longitude, z); return { x: q.x - x0, y: q.y - y0, sp: p.sp ?? 0 }; });
     const km: { x: number; y: number; n: number }[] = []; let total = 0;
@@ -82,7 +82,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
   const colored = colorBySpeed && vis && vis.path.length > 1;
   return (
     <View style={{ height: h, borderRadius: radius, overflow: 'hidden', backgroundColor: t.dark ? '#1B1B1B' : '#EDEDED' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {v?.tiles.map((k) => <Image key={k.k} source={{ uri: k.u }} style={{ position: 'absolute', left: k.l, top: k.tp, width: TS, height: TS }} />)}
+      {v?.tiles.map((k) => <Image key={k.k} source={{ uri: k.u }} style={[{ position: 'absolute', left: k.l, top: k.tp, width: TS, height: TS }, (t.dark ? { filter: 'invert(1) hue-rotate(180deg) grayscale(.6) brightness(.85)' } : { filter: 'grayscale(.75) contrast(.95)' }) as any]} />)}
       {v && vis ? <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
         {vis.path.length > 1 ? <Polyline points={line} fill="none" stroke={t.dark ? '#000' : '#fff'} strokeOpacity={t.dark ? 0.6 : 1} strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {vis.path.length > 1 && !colored ? <Polyline points={line} fill="none" stroke={t.accent} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" /> : null}

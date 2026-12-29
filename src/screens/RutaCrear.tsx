@@ -120,7 +120,7 @@ export default function RutaCrear({ navigation, route: rt }: any) {
         <View style={{ flex: 1 }}>
           <View {...pan.panHandlers} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={[{ flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: t.dark ? '#1B1B1B' : '#EDEDED' }, { touchAction: 'none', userSelect: 'none', cursor: 'crosshair' } as any]}>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-              {v?.tiles.map((k) => <Image key={k.k} source={{ uri: k.u }} style={{ position: 'absolute', left: k.l, top: k.tp, width: TS, height: TS }} />)}
+              {v?.tiles.map((k) => <Image key={k.k} source={{ uri: k.u }} style={[{ position: 'absolute', left: k.l, top: k.tp, width: TS, height: TS }, (t.dark ? { filter: 'invert(1) hue-rotate(180deg) grayscale(.6) brightness(.85)' } : { filter: 'grayscale(.75) contrast(.95)' }) as any]} />)}
               {v ? <Svg width={size.w} height={size.h} style={{ position: 'absolute', left: 0, top: 0 }}>
                 {v.xy.length > 1 ? <Polyline points={line} fill="none" stroke="#fff" strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" /> : null}
                 {v.xy.length > 1 ? <Polyline points={line} fill="none" stroke={t.accent} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" /> : null}
