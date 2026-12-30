@@ -70,3 +70,11 @@ export function changeShoe(s: any, set: (p: any) => void, actId: string, newId: 
   const shoes = (s.shoes || []).map((z: any) => (z.id === act.shoe ? { ...z, km: Math.max(0, +((z.km || 0) - act.km).toFixed(2)) } : z.id === newId ? { ...z, km: +((z.km || 0) + act.km).toFixed(2) } : z));
   set({ shoes, uploads: s.uploads.map((u: any) => (u.id === actId ? { ...u, shoe: newId } : u)) });
 }
+
+// Borra una actividad: la quita del historial, resta sus km a la zapatilla y quita sus fotos.
+export function deleteActivity(s: any, set: (p: any) => void, a: any) {
+  const old = (s.uploads || []).find((u: any) => u.id === a.id) || a;
+  const shoes = (s.shoes || []).map((z: any) => (old.shoe && z.id === old.shoe && old.kind === 'run' ? { ...z, km: Math.max(0, +((z.km || 0) - (old.km || 0)).toFixed(2)) } : z));
+  const photos = { ...(s.runPhotos || {}) }; delete photos[(old.t || a.title) + '|' + old.when];
+  set({ uploads: (s.uploads || []).filter((u: any) => u.id !== a.id), shoes, runPhotos: photos });
+}

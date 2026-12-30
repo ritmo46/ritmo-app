@@ -7,7 +7,7 @@ import { Image, ScrollView } from 'react-native';
 import { pickPhoto } from '../photo';
 import { Linking } from 'react-native';
 import { Platform } from 'react-native';
-import { changeShoe } from '../stats';
+import { changeShoe, deleteActivity } from '../stats';
 import * as Speech from 'expo-speech';
 import { newRecords } from '../logros';
 import { RankBadge } from '../RankBadge';
@@ -19,7 +19,7 @@ export default function Resumen({ navigation, route }: any) {
   const { t, s: st, set } = useApp();
   const a = route.params.a;
   const [title, setTitle] = useState(a.title); const [eff, setEff] = useState(a.eff || 'Normal');
-  const [edit, setEdit] = useState(false); const [share, setShare] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(false); const [replay, setReplay] = useState(0);
+  const [edit, setEdit] = useState(false); const [share, setShare] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(false); const [del, setDel] = useState(false); const [replay, setReplay] = useState(0);
   const key = a.title + '|' + a.when; const photos: string[] = st.runPhotos[key] || [];
   const addPhoto = async () => { const u = await pickPhoto(); if (u) set({ runPhotos: { ...st.runPhotos, [key]: [...photos, u] } }); };
   const delPhoto = (i: number) => set({ runPhotos: { ...st.runPhotos, [key]: photos.filter((_, j) => j !== i) } });
@@ -81,7 +81,13 @@ export default function Resumen({ navigation, route }: any) {
         {a.route && a.route.length > 1 ? <Btn kind="ghost" label={(st.routes || []).some((r: any) => r.id === a.id) ? 'Ruta guardada ✓' : 'Guardar como ruta'} onPress={() => { if (!(st.routes || []).some((r: any) => r.id === a.id)) { set({ routes: [{ id: a.id || 'r' + Date.now(), n: title, km: a.km, route: a.route, d: `${km} km`, mine: false }, ...(st.routes || [])] }); setMsg('Ruta guardada en Rutas'); } }} /> : null}
         <Btn label="Compartir" onPress={() => setShare(true)} />
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn kind="ghost" label="Editar" onPress={() => setEdit(true)} style={{ flex: 1 }} /><Btn label={saved ? 'Guardada ✓' : 'Guardar carrera'} onPress={() => { setSaved(true); setMsg('Carrera guardada en tu historial'); }} style={{ flex: 2 }} /></View>
+        {inList ? <Btn kind="ghost" label="Eliminar actividad" onPress={() => setDel(true)} /> : null}
       </Screen>
+      <Sheet visible={del} onClose={() => setDel(false)} title="¿Eliminar esta actividad?">
+        <Txt muted>Se borrará del historial y de tus estadísticas, rangos y retos. No se puede deshacer.</Txt>
+        <Btn label="Sí, eliminar" onPress={() => { setDel(false); deleteActivity(st, set, a); navigation.goBack(); }} />
+        <Btn kind="ghost" label="Cancelar" onPress={() => setDel(false)} />
+      </Sheet>
       <Sheet visible={edit} onClose={() => setEdit(false)} title="Editar actividad">
         <Input label="Título" value={title} onChangeText={setTitle} />
         <View style={{ flexDirection: 'row', gap: 8 }}>{['Fácil', 'Normal', 'Duro'].map((e) => <Chip key={e} label={e} on={eff === e} onPress={() => setEff(e)} />)}</View>

@@ -7,6 +7,7 @@ import { Stop } from '../moto';
 import { fetchWx, wxIcon, wxLabel, Wx } from '../weather';
 import { useApp } from '../theme';
 import { Btn, Card, H, Hdr, Screen, Section, Txt } from '../ui';
+import { deleteActivity } from '../stats';
 
 const f1 = (n: number) => n.toFixed(1).replace('.', ',');
 const dur = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
@@ -41,7 +42,7 @@ export default function MotoHome({ navigation }: any) {
 
 // Detalle de una salida en moto.
 export function MotoDetalle({ navigation, route }: any) {
-  const { t } = useApp();
+  const { t, s, set } = useApp(); const [del, setDel] = useState(false);
   const a = route.params.a; const ms = a.ms; const wx: Wx | undefined = a.wx; const pts = a.route || [];
   const [replay, setReplay] = useState(0); const [anim, setAnim] = useState(true);
   const [places, setPlaces] = useState<Record<number, string>>({}); const [stopWx, setStopWx] = useState<Record<number, Wx | null>>({});
@@ -98,6 +99,11 @@ export function MotoDetalle({ navigation, route }: any) {
           {[['Racha más larga sin parar', f1(ms.longestRun) + ' km'], ['Salida', pts[0]?.t ? hhmm(pts[0].t) : '—'], ['Llegada', pts.length && pts[pts.length - 1]?.t ? hhmm(pts[pts.length - 1].t) : '—'], ['Tiempo parado', dur(ms.stoppedSecs)]].map(([l, v]) => <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt muted>{l}</Txt><Txt bold>{v}</Txt></View>)}
         </Card>
       </> : null}
+      {del ? <Card style={{ gap: 10 }}>
+        <Txt bold>¿Eliminar esta salida?</Txt><Txt muted size={13}>Se borrará del historial y de tus estadísticas y rangos. No se puede deshacer.</Txt>
+        <Btn label="Sí, eliminar" onPress={() => { deleteActivity(s, set, a); navigation.goBack(); }} />
+        <Btn kind="ghost" label="Cancelar" onPress={() => setDel(false)} />
+      </Card> : <Btn kind="ghost" label="Eliminar salida" onPress={() => setDel(true)} />}
     </Screen>
   );
 }
