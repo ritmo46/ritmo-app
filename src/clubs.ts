@@ -23,7 +23,7 @@ async function session(): Promise<Ses> {
     if (r.ok) { const j = await r.json(); await save(j); return ses!; }
   }
   const r = await fetch(`${SB_URL}/auth/v1/signup`, { method: 'POST', headers: H, body: JSON.stringify({}) });
-  if (!r.ok) throw new Error('No se pudo conectar con el servidor de clubes.');
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.msg || j.message || j.error_description || ''; } catch {} throw new Error(`No se pudo conectar con el servidor de clubes (${r.status}${m ? ': ' + m : ''}).`); }
   await save(await r.json());
   return ses!;
 }
