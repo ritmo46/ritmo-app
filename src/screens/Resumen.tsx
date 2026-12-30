@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { RealMap } from '../RealMap';
 import { Icon } from '../icons';
@@ -6,7 +6,8 @@ import { useApp } from '../theme';
 import { Image, ScrollView } from 'react-native';
 import { pickPhoto } from '../photo';
 import { Linking } from 'react-native';
-import { runText, shareImage, shareText } from '../shareCard';
+import { Platform } from 'react-native';
+import { Style, renderCard, runText, shareBlob, shareText } from '../shareCard';
 import { Bar, Btn, Chip, Circle, H, Hdr, Input, Screen, Sheet, Txt, ff } from '../ui';
 
 export default function Resumen({ navigation, route }: any) {
@@ -18,6 +19,14 @@ export default function Resumen({ navigation, route }: any) {
   const addPhoto = async () => { const u = await pickPhoto(); if (u) set({ runPhotos: { ...st.runPhotos, [key]: [...photos, u] } }); };
   const delPhoto = (i: number) => set({ runPhotos: { ...st.runPhotos, [key]: photos.filter((_, j) => j !== i) } });
   const km = String(a.km).replace('.', ',');
+  const run = { title, when: a.when, km: a.km, time: a.time, pace: a.pace, kind: a.kind, route: a.route };
+  const [sty, setSty] = useState<Style>('mapa'); const [blob, setBlob] = useState<Blob | null>(null); const [prev, setPrev] = useState(''); const [gen, setGen] = useState(false);
+  useEffect(() => {
+    if (!share || Platform.OS !== 'web') return;
+    let dead = false, url = ''; setGen(true); setPrev('');
+    renderCard(run, t.accent, sty).then((b) => { if (dead) return; setBlob(b); if (b) { url = URL.createObjectURL(b); setPrev(url); } setGen(false); });
+    return () => { dead = true; if (url) URL.revokeObjectURL(url); };
+  }, [share, sty]);
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -40,6 +49,7 @@ export default function Resumen({ navigation, route }: any) {
         </> : null}
         {msg ? <Txt color="#22C55E">{msg}</Txt> : null}
         {a.route && a.route.length > 1 ? <Btn kind="ghost" label={(st.routes || []).some((r: any) => r.id === a.id) ? 'Ruta guardada ✓' : 'Guardar como ruta'} onPress={() => { if (!(st.routes || []).some((r: any) => r.id === a.id)) { set({ routes: [{ id: a.id || 'r' + Date.now(), n: title, km: a.km, route: a.route, d: `${km} km`, mine: false }, ...(st.routes || [])] }); setMsg('Ruta guardada en Rutas'); } }} /> : null}
+        <Btn label="Compartir" onPress={() => setShare(true)} />
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn kind="ghost" label="Editar" onPress={() => setEdit(true)} style={{ flex: 1 }} /><Btn label={saved ? 'Guardada ✓' : 'Guardar carrera'} onPress={() => { setSaved(true); setMsg('Carrera guardada en tu historial'); }} style={{ flex: 2 }} /></View>
       </Screen>
       <Sheet visible={edit} onClose={() => setEdit(false)} title="Editar actividad">
@@ -47,10 +57,19 @@ export default function Resumen({ navigation, route }: any) {
         <View style={{ flexDirection: 'row', gap: 8 }}>{['Fácil', 'Normal', 'Duro'].map((e) => <Chip key={e} label={e} on={eff === e} onPress={() => setEff(e)} />)}</View>
         <Btn label="Guardar" onPress={() => setEdit(false)} />
       </Sheet>
-      <Sheet visible={share} onClose={() => setShare(false)} title="Compartir">
-        <Btn label="Imagen de la carrera" onPress={async () => { setShare(false); try { const m = await shareImage({ title, when: a.when, km: a.km, time: a.time, pace: a.pace, kind: a.kind, route: a.route }, t.accent); if (m) setMsg(m); } catch { setMsg('No se pudo compartir.'); } }} />
-        <Btn kind="ghost" label="Enviar por WhatsApp" onPress={() => { setShare(false); Linking.openURL('https://wa.me/?text=' + encodeURIComponent(runText({ title, km: a.km, time: a.time, pace: a.pace }))); }} />
-        <Btn kind="ghost" label="Copiar o compartir texto" onPress={async () => { setShare(false); try { const m = await shareText({ title, km: a.km, time: a.time, pace: a.pace }); if (m) setMsg(m); } catch {} }} />
+      <Sheet visible={share} onClose={() => setShare(false)} title="Compartir actividad">
+        {Platform.OS === 'web' ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>{([['mapa', 'Mapa'], ['historia', 'Historia'], ['datos', 'Solo datos']] as [Style, string][]).map(([k, l]) => <Chip key={k} label={l} on={sty === k} onPress={() => setSty(k)} />)}</View>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 330, borderRadius: 16, backgroundColor: sty === 'datos' ? '#5B5B5B' : t.card, overflow: 'hidden' }}>
+              {prev && !gen ? <Image source={{ uri: prev }} style={{ width: sty === 'historia' ? 186 : 264, height: 330 }} resizeMode="contain" /> : <Txt muted>Preparando imagen…</Txt>}
+            </View>
+            {sty === 'datos' ? <Txt muted size={12}>Fondo transparente: pégala encima de una foto tuya en Instagram o en WhatsApp.</Txt> : null}
+            <Btn label={Platform.OS === 'web' ? 'Compartir imagen' : 'Compartir'} disabled={!blob || gen} onPress={async () => { if (!blob) return; try { const m = await shareBlob(run, blob); setShare(false); if (m) setMsg(m); } catch { setMsg('No se pudo compartir.'); } }} />
+          </>
+        ) : null}
+        <Btn kind="ghost" label="Enviar por WhatsApp" onPress={() => { setShare(false); Linking.openURL('https://wa.me/?text=' + encodeURIComponent(runText(run))); }} />
+        <Btn kind="ghost" label="Copiar o compartir texto" onPress={async () => { setShare(false); try { const m = await shareText(run); if (m) setMsg(m); } catch {} }} />
       </Sheet>
     </View>
   );
