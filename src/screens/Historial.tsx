@@ -9,9 +9,14 @@ import { Card, Circle, Chip, H, PlusChip, Screen, SegTabs, Sheet, Txt, ff, Secti
 export default function Historial({ navigation }: any) {
   const { t, s } = useApp();
   const [p, setP] = useState<'Semana' | 'Mes' | 'Año'>('Mes');
+  const [off, setOff] = useState(0);
   const [filter, setFilter] = useState(false);
   const [mode, setMode] = useState<'Todas' | 'Carrera' | 'Series'>('Todas');
-  const d = period(s.uploads, p); const RECORDS = records(s.uploads); const max = Math.max(...d.bars.map((b) => b[1]), 1);
+  const ref = new Date(); if (p === 'Semana') ref.setDate(ref.getDate() + off * 7); else if (p === 'Mes') { ref.setDate(1); ref.setMonth(ref.getMonth() + off); } else ref.setFullYear(ref.getFullYear() + off);
+  const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const w0 = new Date(ref); w0.setDate(w0.getDate() - ((w0.getDay() + 6) % 7)); const w1 = new Date(w0); w1.setDate(w1.getDate() + 6);
+  const d0 = period(s.uploads, p, ref); const MFULL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const d = off === 0 ? d0 : { ...d0, cur: -1, head: p === 'Semana' ? `${w0.getDate()} ${MS[w0.getMonth()]} – ${w1.getDate()} ${MS[w1.getMonth()]}` : p === 'Mes' ? `${MFULL[ref.getMonth()]} ${ref.getFullYear()}` : String(ref.getFullYear()) }; const RECORDS = records(s.uploads); const max = Math.max(...d.bars.map((b) => b[1]), 1);
   const list = s.uploads.filter((r: any) => r.kind !== 'moto').filter((r) => mode === 'Todas' || (mode === 'Series' ? /Series/.test(r.t) : !/Series/.test(r.t)));
   return (
     <View style={{ flex: 1 }}>
@@ -20,10 +25,14 @@ export default function Historial({ navigation }: any) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.text, fontSize: 28, ...H }}>Historial</Text></View>
           <View style={{ flexDirection: 'row', gap: 8 }}><Pressable onPress={() => navigation.navigate('Subir')} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: t.accent, justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontFamily: ff('700'), fontSize: 14 }}>+ Subir</Text></Pressable><Circle onPress={() => setFilter(true)}><Icon name="chart" size={20} color={t.text} /></Circle></View>
         </View>
-        <SegTabs options={[['Semana', 'Semana'], ['Mes', 'Mes'], ['Año', 'Año']]} value={p} onChange={setP} />
+        <SegTabs options={[['Semana', 'Semana'], ['Mes', 'Mes'], ['Año', 'Año']]} value={p} onChange={(v: any) => { setP(v); setOff(0); }} />
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <View><Txt muted size={12}>{d.head}</Txt><Text style={{ color: t.text, fontSize: 32, ...H }}>{d.km}</Text></View>
+            <View><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Pressable onPress={() => setOff(off - 1)} hitSlop={10} style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={16} color={t.muted} /></Pressable>
+              <Txt muted size={12}>{d.head}</Txt>
+              <Pressable onPress={() => off < 0 && setOff(off + 1)} hitSlop={10} style={{ opacity: off < 0 ? 1 : 0.25 }}><Icon name="chevron" size={16} color={t.muted} /></Pressable>
+            </View><Text style={{ color: t.text, fontSize: 32, ...H }}>{d.km}</Text></View>
             <View style={{ alignItems: 'flex-end', gap: 6 }}><View style={{ backgroundColor: t.accentSoft, borderRadius: 12, paddingHorizontal: 10, height: 24, justifyContent: 'center' }}><Text style={{ color: t.accentText, fontSize: 12, fontFamily: ff('600') }}>{d.delta}</Text></View><Txt muted size={12}>{d.n}</Txt></View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 118, gap: 8 }}>
