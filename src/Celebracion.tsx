@@ -14,6 +14,10 @@ function Piece({ i, W, H: HH }: { i: number; W: number; H: number }) {
   return <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -20, left: cfg.x, width: cfg.w, height: cfg.h, borderRadius: cfg.round ? cfg.w : 2, backgroundColor: cfg.c, opacity: v.interpolate({ inputRange: [0, 0.1, 0.85, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, HH + 40] }) }, { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, cfg.dx] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', cfg.rot + 'deg'] }) }] }} />;
 }
 
+export function Confetti({ W, H: HH, count = 60 }: { W: number; H: number; count?: number }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: HH, overflow: 'hidden' }}>{Array.from({ length: count }, (_, i) => <Piece key={i} i={i} W={W} H={HH} />)}</View>;
+}
+
 export function Celebracion({ visible, onClose, kind, km, speak = true }: { visible: boolean; onClose: () => void; kind: 'run' | 'bike' | 'moto'; km: number | string; speak?: boolean }) {
   const { t, s } = useApp();
   const { width: W, height: HH } = Dimensions.get('window');

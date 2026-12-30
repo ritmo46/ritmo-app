@@ -37,7 +37,7 @@ export default function Rutas({ navigation }: any) {
         ))}
       </Screen>
       <Sheet visible={!!sel} onClose={() => setSel(null)} title={sel?.n ?? ''}>
-        {sel?.route && sel.route.length > 1 ? <RealMap points={sel.route} h={320} kind="run" avatarSize={44} radius={16} animate replayKey={rk} /> : <Txt muted>Esta ruta no tiene recorrido guardado.</Txt>}
+        {sel?.route && sel.route.length > 1 ? <RealMap points={sel.route} h={320} kind="run" avatarSize={44} radius={16} animate replayKey={rk} celebrate={rk > 0} /> : <Txt muted>Esta ruta no tiene recorrido guardado.</Txt>}
         <Txt muted size={13}>{sel?.d}{sel?.route ? ` · ${sel.route.length} puntos` : ''}</Txt>
         {sel?.route && sel.route.length > 1 ? <Btn label="Salir con esta ruta (con voz)" onPress={() => { const r = sel; setSel(null); navigation.navigate('Grabar', { guia: r.route, guiaN: r.n }); }} /> : null}
         {sel?.route && sel.route.length > 1 ? <Btn kind="ghost" label="Ver el recorrido otra vez" onPress={() => setRk((x) => x + 1)} /> : null}

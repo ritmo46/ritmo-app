@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Animated, Easing, Image, Text, View } from 'react-native';
+import { Confetti } from './Celebracion';
 import Svg, { Circle, Polyline, Text as SText } from 'react-native-svg';
 import { Kind, KindAvatar } from './Avatar';
 import { useApp } from './theme';
@@ -7,6 +8,19 @@ import { useApp } from './theme';
 export type Pt = { latitude: number; longitude: number; t?: number; sp?: number };
 export type Marker = { latitude: number; longitude: number; color?: string };
 const TS = 256;
+// El personaje salta de alegría unos segundos (al acabar la repetición del recorrido).
+function Salta({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on) { y.setValue(0); return; }
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(y, { toValue: -22, duration: 280, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(y, { toValue: 0, duration: 280, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]), { iterations: 8 });
+    a.start(); return () => a.stop();
+  }, [on]);
+  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
+}
 const worldPx = (lat: number, lon: number, z: number) => {
   const n = TS * 2 ** z, s = Math.sin((lat * Math.PI) / 180);
   return { x: ((lon + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
@@ -16,7 +30,7 @@ const speedColor = (f: number) => ['#2563EB', '#16A34A', '#FACC15', '#EA580C', '
 
 // Mapa real estilo Google Maps (teselas claras), la ruta con borde blanco y el avatar siempre en el último punto de la línea.
 // Con `animate` la línea se dibuja sola desde la salida y el avatar la recorre.
-export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [], guide = [] }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[]; guide?: Pt[] }) {
+export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [], guide = [], celebrate = false }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[]; guide?: Pt[]; celebrate?: boolean }) {
   const { t } = useApp();
   const [w, setW] = useState(0);
   const [prog, setProg] = useState(animate ? 0 : 1);
@@ -81,7 +95,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
 
   const maxSp = useMemo(() => Math.max(1, ...pts.map((p) => p.sp || 0)), [pts.length]);
   const line = vis ? vis.path.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ') : '';
-  const end = vis?.head;
+  const end = vis?.head; const celebrating = celebrate && animate && prog >= 1 && pts.length > 1;
   const colored = colorBySpeed && vis && vis.path.length > 1;
   return (
     <View style={{ height: h, borderRadius: radius, overflow: 'hidden', backgroundColor: t.dark ? '#1B1B1B' : '#EDEDED' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -96,7 +110,8 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
         {v.mk.map((m, i) => <Circle key={i} cx={m.x} cy={m.y} r={7} fill={m.color} stroke="#fff" strokeWidth={2.5} />)}
         {end ? <Circle cx={end.x} cy={end.y} r={5.5} fill={t.accent} stroke="#fff" strokeWidth={2.5} /> : null}
       </Svg> : null}
-      {end ? <View pointerEvents="none" style={{ position: 'absolute', left: end.x - avatarSize / 2, top: end.y - avatarSize + 4, width: avatarSize, height: avatarSize, alignItems: 'center' }}><KindAvatar kind={kind} size={avatarSize} /></View> : null}
+      {end ? <View pointerEvents="none" style={{ position: 'absolute', left: end.x - avatarSize / 2, top: end.y - avatarSize + 4, width: avatarSize, height: avatarSize, alignItems: 'center' }}><Salta on={celebrating}><KindAvatar kind={kind} size={avatarSize} /></Salta></View> : null}
+      {celebrating && w ? <Confetti W={w} H={h} count={50} /> : null}
       <Text style={{ position: 'absolute', right: 6, bottom: 4, fontSize: 9, color: t.dark ? '#ddd' : '#444', backgroundColor: t.dark ? '#0008' : '#FFF8', paddingHorizontal: 4, borderRadius: 4 }}>© OpenStreetMap</Text>
     </View>
   );

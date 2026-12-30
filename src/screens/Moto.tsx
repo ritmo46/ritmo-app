@@ -61,7 +61,7 @@ export function MotoDetalle({ navigation, route }: any) {
       <Hdr nav={navigation} title="Salida en moto" center />
       <Txt muted size={13}>{a.when} · {a.title || a.t}</Txt>
       {pts.length > 1 ? <>
-        <RealMap points={pts} h={270} kind="moto" avatarSize={50} animate={anim} replayKey={replay} colorBySpeed markers={stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude, color: '#EA580C' }))} />
+        <RealMap points={pts} h={270} kind="moto" avatarSize={50} animate={anim} replayKey={replay} celebrate={replay > 0} colorBySpeed markers={stops.map((s) => ({ latitude: s.latitude, longitude: s.longitude, color: '#EA580C' }))} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt muted size={11}>Lento</Txt><View style={{ flex: 1, height: 6, borderRadius: 3, flexDirection: 'row', overflow: 'hidden' }}>{['#2563EB', '#16A34A', '#FACC15', '#EA580C', '#DC2626'].map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View><Txt muted size={11}>Rápido</Txt>
           <Pressable onPress={() => { setAnim(true); setReplay(replay + 1); }}><Txt color={t.accentText} bold size={13}>↻ Repetir</Txt></Pressable>
