@@ -7,6 +7,7 @@ import { Image, ScrollView } from 'react-native';
 import { pickPhoto } from '../photo';
 import { Linking } from 'react-native';
 import { Platform } from 'react-native';
+import { changeShoe } from '../stats';
 import * as Speech from 'expo-speech';
 import { newRecords } from '../logros';
 import { Style, renderCard, runText, shareBlob, shareText } from '../shareCard';
@@ -23,6 +24,8 @@ export default function Resumen({ navigation, route }: any) {
   const km = String(a.km).replace('.', ',');
   const nuevos = React.useMemo(() => newRecords(st.uploads as any, { ...a, ts: a.ts || Number(String(a.id || '').slice(1)) || Date.now() } as any), []);
   useEffect(() => { if (nuevos.length && st.voice) Speech.speak('Enhorabuena. ' + nuevos.join('. ').replace(/[🥉🥈🥇👟🔟🔥🌍🚀🏔️👑📅⚡]/gu, ''), { language: 'es-ES', pitch: st.gender === 'f' ? 1.15 : 0.75 }); }, []);
+  const act: any = (st.uploads || []).find((u: any) => u.id === a.id); const shoes: any[] = (st.shoes || []).filter((z: any) => !z.retired);
+  const cur = shoes.find((z) => z.id === act?.shoe); const worn = cur && cur.km / cur.life >= 0.8;
   const run = { title, when: a.when, km: a.km, time: a.time, pace: a.pace, kind: a.kind, route: a.route };
   const [sty, setSty] = useState<Style>('mapa'); const [blob, setBlob] = useState<Blob | null>(null); const [prev, setPrev] = useState(''); const [gen, setGen] = useState(false);
   useEffect(() => {
@@ -51,6 +54,13 @@ export default function Resumen({ navigation, route }: any) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>Parciales</Text><Txt muted size={11}>min/km · más rápido en rojo</Txt></View>
         {a.splits.map((sc: number, i: number) => { const best = Math.min(...a.splits); const mx = Math.max(...a.splits); const f = (v: number) => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`; return <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Txt muted size={12} style={{ width: 28 }}>{i + 1}</Txt><View style={{ flex: 1 }}><Bar pct={(best / sc) * 100 * (best / mx < 0.5 ? 1 : 1)} h={9} color={sc === best ? t.accent : t.dark ? '#F5F5F5' : '#0A0A0A'} /></View><Txt bold size={13} color={sc === best ? t.accent : undefined}>{f(sc)}</Txt></View>; })}
         </> : null}
+        {act && act.kind === 'run' && shoes.length ? (
+          <Card style={{ gap: 8 }}>
+            <Txt bold>Zapatillas de esta carrera</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{shoes.map((z) => <Chip key={z.id} label={z.n} on={act.shoe === z.id} onPress={() => changeShoe(st, set, act.id, z.id)} />)}</View>
+            {worn ? <Txt size={13} color={t.accentText} bold>Tus {cur.n} llevan {Math.round((cur.km / cur.life) * 100)} % de su vida útil: cámbialas pronto.</Txt> : null}
+          </Card>
+        ) : null}
         {nuevos.length ? <Card style={{ gap: 4, borderColor: t.accent }}><Txt bold>🏆 ¡Nuevos logros en esta actividad!</Txt>{nuevos.map((x) => <Txt key={x} size={14}>• {x}</Txt>)}</Card> : null}
         {msg ? <Txt color="#22C55E">{msg}</Txt> : null}
         {a.route && a.route.length > 1 ? <Btn kind="ghost" label={(st.routes || []).some((r: any) => r.id === a.id) ? 'Ruta guardada ✓' : 'Guardar como ruta'} onPress={() => { if (!(st.routes || []).some((r: any) => r.id === a.id)) { set({ routes: [{ id: a.id || 'r' + Date.now(), n: title, km: a.km, route: a.route, d: `${km} km`, mine: false }, ...(st.routes || [])] }); setMsg('Ruta guardada en Rutas'); } }} /> : null}

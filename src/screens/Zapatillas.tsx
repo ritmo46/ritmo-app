@@ -8,7 +8,7 @@ import { Bar, Btn, Card, Chip, Circle, H, Hdr, Input, Screen, Sheet, Txt, ff } f
 export default function Zapatillas({ navigation }: any) {
   const { t, s, set } = useApp();
   const all: any[] = s.shoes || []; const z = all.filter((x) => !x.retired); const retired = all.length - z.length;
-  const setZ = (list: any[]) => set({ shoes: [...list, ...all.filter((x) => x.retired)] }); const [open, setOpen] = useState(false); const [n, setN] = useState(''); const [surf, setSurf] = useState('Asfalto'); const [life, setLife] = useState(700);
+  const setZ = (list: any[]) => set({ shoes: [...list, ...all.filter((x) => x.retired)] }); const [open, setOpen] = useState(false); const [n, setN] = useState(''); const [surf, setSurf] = useState('Asfalto'); const [life, setLife] = useState(700); const [k0, setK0] = useState('');
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -25,6 +25,7 @@ export default function Zapatillas({ navigation }: any) {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ color: t.text, fontSize: 28, ...H }}>{Math.round(x.km * 10) / 10} km</Text><Txt muted size={13}>de {x.life} km · {Math.round(w)} %</Txt></View>
             <Bar pct={w} h={9} color={hi ? t.accent : t.dark ? '#F5F5F5' : '#0A0A0A'} />
             {hi ? <View style={{ backgroundColor: t.accentSoft, borderRadius: 10, padding: 10 }}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Quedan {Math.max(0, Math.round(x.life - x.km))} km: cámbialas pronto</Text></View> : null}
+            {!x.def ? <Pressable onPress={() => set({ shoes: all.map((q) => ({ ...q, def: q.id === x.id })) })}><Txt size={13} color={t.accentText} bold>Usar por defecto en nuevas carreras</Txt></Pressable> : null}
             <Pressable onPress={() => set({ shoes: all.map((q) => (q.id === x.id ? { ...q, retired: true, def: false } : q)).map((q, i, a) => (!a.some((r) => r.def && !r.retired) && !q.retired && q === a.find((r) => !r.retired) ? { ...q, def: true } : q)) })}><Txt muted size={12} style={{ textDecorationLine: 'underline' }}>Retirar zapatillas</Txt></Pressable>
           </Card>); })}
         <Card style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt bold>Zapatillas retiradas</Txt><Txt muted>{retired}</Txt></Card>
@@ -32,8 +33,9 @@ export default function Zapatillas({ navigation }: any) {
       <Sheet visible={open} onClose={() => setOpen(false)} title="Nuevas zapatillas">
         <Input label="Nombre" value={n} onChangeText={setN} autoCapitalize="words" />
         <View style={{ flexDirection: 'row', gap: 8 }}>{['Asfalto', 'Tierra', 'Pista'].map((s) => <Chip key={s} label={s} on={surf === s} onPress={() => setSurf(s)} />)}</View>
+        <Input label="Km que ya llevan (opcional)" value={k0} onChangeText={setK0} keyboardType="decimal-pad" placeholder="0" />
         <View style={{ flexDirection: 'row', gap: 8 }}>{[600, 700, 800].map((l) => <Chip key={l} label={`${l} km`} on={life === l} onPress={() => setLife(l)} />)}</View>
-        <Btn label="Guardar" onPress={() => { setZ([...z, { id: 'z' + Date.now(), n: n || 'Zapatillas nuevas', km: 0, life, surface: surf, def: z.length === 0, runs: 0 }]); setN(''); setOpen(false); }} />
+        <Btn label="Guardar" onPress={() => { setZ([...z, { id: 'z' + Date.now(), n: n || 'Zapatillas nuevas', km: Math.max(0, parseFloat(k0.replace(',', '.')) || 0), life, surface: surf, def: z.length === 0, runs: 0 }]); setN(''); setK0(''); setOpen(false); }} />
       </Sheet>
     </View>
   );

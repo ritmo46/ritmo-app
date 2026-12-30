@@ -61,3 +61,10 @@ export function saveActivity(s: any, set: (p: any) => void, act: Act) {
   const shoes = (s.shoes || []).map((z: any) => (act.kind === 'run' && z.def && !z.retired ? { ...z, km: +((z.km || 0) + act.km).toFixed(2) } : z));
   set({ uploads: [{ ...act, shoe: shoes.find((z: any) => z.def)?.id }, ...s.uploads], shoes });
 }
+
+// Cambia con qué zapatillas se hizo una actividad y mueve sus km de unas a otras.
+export function changeShoe(s: any, set: (p: any) => void, actId: string, newId: string) {
+  const act = (s.uploads || []).find((u: any) => u.id === actId); if (!act || act.shoe === newId) return;
+  const shoes = (s.shoes || []).map((z: any) => (z.id === act.shoe ? { ...z, km: Math.max(0, +((z.km || 0) - act.km).toFixed(2)) } : z.id === newId ? { ...z, km: +((z.km || 0) + act.km).toFixed(2) } : z));
+  set({ shoes, uploads: s.uploads.map((u: any) => (u.id === actId ? { ...u, shoe: newId } : u)) });
+}
