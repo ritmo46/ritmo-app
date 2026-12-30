@@ -41,7 +41,7 @@ export default function AvatarScreen({ navigation }: any) {
         <Input label="Nombre y apellidos" value={s.fullName || s.name} onChangeText={(v) => set({ fullName: v, name: v.trim().split(' ')[0] || 'Corredor' })} placeholder="Tu nombre" />
         <Input label="Ciudad" value={s.city} onChangeText={(v) => set({ city: v })} placeholder="Tu ciudad" />
         <Pal title="Piel" list={PIEL} cur={s.skin} k="skin" />
-        <View style={{ gap: 8 }}><Label>Estilo del avatar</Label><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Clásico" on={s.avStyle !== 'real'} onPress={() => set({ avStyle: 'clasico' })} /><Chip label="Realista" on={s.avStyle === 'real'} onPress={() => set({ avStyle: 'real' })} /></View></View>
+        <View style={{ gap: 8 }}><Label>Estilo del avatar</Label><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Original" on={s.avStyle === 'original'} onPress={() => set({ avStyle: 'original' })} /><Chip label="Clásico" on={s.avStyle === 'clasico'} onPress={() => set({ avStyle: 'clasico' })} /><Chip label="Realista" on={s.avStyle === 'real'} onPress={() => set({ avStyle: 'real' })} /></View></View>
         <View style={{ gap: 8 }}><Label>Pelo</Label><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{PELO.map(([v, l]) => <Chip key={v} label={l} on={s.hair === v} onPress={() => set({ hair: v })} />)}</View></View>
         <Pal title="Color del pelo" list={PELOC} cur={s.hairColor} k="hairColor" />
         <View style={{ gap: 8 }}><Label>Barba</Label><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{BARBA.map(([v, l]) => <Chip key={v} label={l} on={s.beard === v} onPress={() => set({ beard: v })} />)}</View></View>

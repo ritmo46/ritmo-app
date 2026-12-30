@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { MapArt } from './art';
+import { BikeArt, MapArt, MotoArt, RunnerArt } from './art';
 import { Look, bikeSvg, motoSvg, runnerSvg } from './avatarSvg';
 import { kmOf, rankOf } from './rangos';
 import { mix, useApp } from './theme';
@@ -25,7 +25,14 @@ type AvProps = { size?: number; moving?: boolean; face?: boolean; skin?: string;
 const FACE_VB = { run: '22 -2 30 30', bike: '47 -4 32 32', moto: '59 -3 30 30' };
 const FACE_TOON = { run: '19 3 33 33', bike: '44 -8 36 36', moto: '53 -8 38 38' };
 function Av({ kind, size = 80, moving = false, face = false, ...o }: AvProps & { kind: 'run' | 'bike' | 'moto' }) {
-  const { look } = useLook(kind, moving);
+  const { look, s } = useLook(kind, moving);
+  if (s.avStyle === 'original') {
+    const skin = o.skin ?? s.skin, cap = o.cap ?? s.cap, shirt = o.shirt ?? s.shirt;
+    const art = kind === 'run' ? <RunnerArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} /> : kind === 'bike' ? <BikeArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} /> : <MotoArt size={face ? size * 2.6 : size} skin={skin} shirt={shirt} bike={o.bike ?? s.motoColor} helmet={o.helmet ?? s.helmet} />;
+    if (!face) return art;
+    const S = size * 2.6, hx = kind === 'run' ? 0.4375 : 0.7, hy = kind === 'run' ? 0.2 : 0.22;
+    return <View style={{ width: size, height: size, overflow: 'hidden' }}><View style={{ position: 'absolute', left: size / 2 - hx * S, top: size / 2 - hy * S }}>{art}</View></View>;
+  }
   if (o.skin) look.skin = o.skin; if (o.cap) look.accent = o.cap; if (o.shirt) look.shirt = o.shirt; if (o.bike) look.motoColor = o.bike; if (o.helmet) look.helmet = o.helmet;
   let xml = kind === 'run' ? runnerSvg(look) : kind === 'bike' ? bikeSvg(look) : motoSvg(look);
   if (face) { xml = xml.replace(/viewBox="[^"]+"/, `viewBox="${look.style === 'real' ? FACE_VB[kind] : FACE_TOON[kind]}"`); return <SvgXml xml={xml} width={size} height={size} />; }
