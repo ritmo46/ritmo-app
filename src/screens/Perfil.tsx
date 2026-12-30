@@ -9,7 +9,7 @@ import { Btn, Card, Circle, H, PlusChip, Row, Screen, Sheet, Switch, Txt, ff, Se
 export default function Perfil({ navigation }: any) {
   const { t, s, set } = useApp();
   const [explore, setExplore] = useState(false); const [priv, setPriv] = useState(false); const [club, setClub] = useState<string | null>(null);
-  const mine: any[] = [];
+  const mine: any[] = (s.clubs || []).map((x: string) => { const [id, ...r] = x.split('|'); const n = r.join('|') || 'Club'; return { id, n, ini: n.slice(0, 2).toUpperCase(), info: 'Ver clasificación' }; });
   const pv = s.priv;
   return (
     <View style={{ flex: 1 }}>
@@ -28,10 +28,10 @@ export default function Perfil({ navigation }: any) {
           <Btn kind="ghost" label="Editar avatar y perfil" onPress={() => navigation.navigate('Avatar')} style={{ height: 44 }} />
         </Card>
         <View style={{ flexDirection: 'row' }}>{[[String(s.uploads.filter((r: any) => r.kind !== 'moto').length), 'carreras'], [s.uploads.filter((r: any) => r.kind !== 'moto').reduce((a: number, r: any) => a + (r.km || 0), 0).toFixed(1).replace('.', ','), 'km totales'], ['0', 'seguidores'], ['0', 'siguiendo']].map(([v, l]) => <View key={l} style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>{v}</Text><Txt muted size={11}>{l}</Txt></View>)}</View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Section>Mis clubes</Section><Pressable onPress={() => setExplore(true)}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Explorar clubes</Text></Pressable></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Section>Mis clubes</Section><Pressable onPress={() => navigation.navigate('Clubes')}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Explorar clubes</Text></Pressable></View>
         <Card style={{ paddingVertical: 4 }}>
           {mine.length === 0 ? <Txt muted style={{ padding: 12 }}>No estás en ningún club.</Txt> : null}
-          {mine.map((c, i) => <Pressable key={c.n} onPress={() => setClub(c.n)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: i ? t.card : t.accent, borderWidth: i ? 1 : 0, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i ? t.text : t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
+          {mine.map((c, i) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: i ? t.card : t.accent, borderWidth: i ? 1 : 0, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i ? t.text : t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
         </Card>
         <Card style={{ paddingVertical: 2 }}>
           <Row title="Subir actividad" right={<><Txt color={t.accentText} size={13}>{s.uploads.length ? s.uploads.length + ' subidas' : 'GPX o manual'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Subir')} />

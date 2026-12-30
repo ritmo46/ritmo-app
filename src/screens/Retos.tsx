@@ -35,7 +35,7 @@ export default function Retos({ navigation }: any) {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Pressable onPress={() => set({ goals: s.goals.filter((g: any) => g.id !== r.id) })}><Txt muted size={12} style={{ textDecorationLine: 'underline' }}>Eliminar</Txt></Pressable><Txt muted size={12}>{fmtKm(r.done)} / {r.goal} {r.u}</Txt></View>
           </Card>
         ))}
-        <Card style={{ gap: 4 }}><Txt bold>Clasificación con amigos</Txt><Txt muted size={13}>Las clasificaciones y los retos con amigos o clubes necesitan cuentas en línea. De momento tus retos son personales.</Txt></Card>
+        <Card style={{ gap: 4 }}><Txt bold>Clasificación con amigos</Txt><Txt muted size={13}>Únete a un club y compite en la clasificación de km del mes con tus amigos.</Txt><Btn kind="ghost" label="Ver clubes" onPress={() => navigation.navigate('Clubes')} style={{ height: 40, marginTop: 6 }} /></Card>
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title="Nuevo reto">
         <Input label="Nombre (opcional)" value={name} onChangeText={setName} />
