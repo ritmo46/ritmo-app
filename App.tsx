@@ -22,6 +22,7 @@ import Clubes from './src/screens/Clubes';
 import SOS from './src/screens/SOS';
 import Copia from './src/screens/Copia';
 import Logros from './src/screens/Logros';
+import Rangos from './src/screens/Rangos';
 import { saveBackup, savedEmail } from './src/cloud';
 import Perfil from './src/screens/Perfil';
 import Resumen from './src/screens/Resumen';
@@ -92,6 +93,7 @@ function Root() {
         <Stack.Screen name="SOS" component={SOS} />
         <Stack.Screen name="Copia" component={Copia} />
         <Stack.Screen name="Logros" component={Logros} />
+        <Stack.Screen name="Rangos" component={Rangos} />
         <Stack.Screen name="Bici" component={BiciHome} />
         <Stack.Screen name="Moto" component={MotoHome} />
         <Stack.Screen name="MotoDetalle" component={MotoDetalle} />

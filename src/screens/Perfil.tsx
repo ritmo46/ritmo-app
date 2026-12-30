@@ -5,13 +5,14 @@ import { Image } from 'react-native';
 import { Icon } from '../icons';
 import { useApp } from '../theme';
 import { badges } from '../logros';
+import { RANGOS, kmOf, rankOf } from '../rangos';
 import { Btn, Card, Circle, H, PlusChip, Row, Screen, Sheet, Switch, Txt, ff, Section } from '../ui';
 
 export default function Perfil({ navigation }: any) {
   const { t, s, set } = useApp();
   const [explore, setExplore] = useState(false); const [priv, setPriv] = useState(false); const [club, setClub] = useState<string | null>(null);
   const mine: any[] = (s.clubs || []).map((x: string) => { const [id, ...r] = x.split('|'); const n = r.join('|') || 'Club'; return { id, n, ini: n.slice(0, 2).toUpperCase(), info: 'Ver clasificación' }; });
-  const pv = s.priv;
+  const pv = s.priv; const dep = (s.avatarKind || 'run') as 'run' | 'bike' | 'moto'; const rk = rankOf(kmOf(s.uploads, dep), dep);
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -24,7 +25,7 @@ export default function Perfil({ navigation }: any) {
         <Card style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 3, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 80, height: 80 }} /> : (s.avatarKind === 'moto' ? <Moto size={60} /> : s.avatarKind === 'bike' ? <Bike size={60} /> : <Runner size={66} />)}</View>
-            <View style={{ flex: 1, gap: 2 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.text, fontSize: 22, ...H }}>{s.fullName || s.name}</Text>{s.plus ? <PlusChip /> : null}</View><Txt muted size={13}>@{(s.fullName || s.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')}{s.city ? ' · ' + s.city : ''}</Txt></View>
+            <View style={{ flex: 1, gap: 2 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.text, fontSize: 22, ...H }}>{s.fullName || s.name}</Text>{s.plus ? <PlusChip /> : null}</View><Txt muted size={13}>@{(s.fullName || s.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')}{s.city ? ' · ' + s.city : ''}</Txt><Txt size={12} color={t.accentText} bold>{rk.icon} {rk.name} · {RANGOS[dep].n}</Txt></View>
           </View>
           <Btn kind="ghost" label="Editar avatar y perfil" onPress={() => navigation.navigate('Avatar')} style={{ height: 44 }} />
         </Card>
@@ -35,6 +36,7 @@ export default function Perfil({ navigation }: any) {
           {mine.map((c, i) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: i ? t.card : t.accent, borderWidth: i ? 1 : 0, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i ? t.text : t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
         </Card>
         <Card style={{ paddingVertical: 2 }}>
+          <Row title="Mis rangos" right={<><Txt color={t.accentText} size={13}>{rk.icon} {rk.name}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Rangos')} />
           <Row title="Récords y logros" right={<><Txt color={t.accentText} size={13}>{badges(s.uploads).filter((b) => b.done).length}/{badges(s.uploads).length}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Logros')} />
           <Row title="Subir actividad" right={<><Txt color={t.accentText} size={13}>{s.uploads.length ? s.uploads.length + ' subidas' : 'GPX o manual'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Subir')} />
           <Row title="Bicicleta" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'bike').length} salidas</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Bici')} />
