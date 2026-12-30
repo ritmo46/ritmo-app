@@ -31,7 +31,7 @@ export default function AvatarScreen({ navigation }: any) {
           <View style={{ alignItems: 'center', gap: 8 }}><Moto size={74} /><Txt muted size={12}>En moto</Txt></View>
         </Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, overflow: 'hidden', borderWidth: 2, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 72, height: 72 }} /> : <AvatarFace kind={s.avatarKind === 'moto' || s.avatarKind === 'bike' ? s.avatarKind : 'run'} size={72} />}</View>
+          <View style={{ width: 72, height: 72, borderRadius: 36, overflow: 'hidden', borderWidth: 2, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 72, height: 72 }} /> : (s.avatarKind === 'moto' ? <Moto size={52} /> : s.avatarKind === 'bike' ? <Bike size={52} /> : <Runner size={60} />)}</View>
           <View style={{ flex: 1, gap: 8 }}>
             <Btn kind="ghost" label={s.photo ? 'Cambiar foto de perfil' : 'Subir foto de perfil'} onPress={async () => { const u = await pickPhoto({ square: true }); if (u) set({ photo: u }); }} style={{ height: 42 }} />
             {s.photo ? <Btn kind="ghost" label="Quitar foto (usar avatar)" onPress={() => set({ photo: null })} style={{ height: 42 }} /> : null}
