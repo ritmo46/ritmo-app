@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Club, Rank, createClub, join, leave, listClubs, myClubIds, myId, ranking, syncKm } from '../clubs';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { pickSmallPhoto } from '../photo';
+import { Club, Msg, Rank, createClub, join, leave, listClubs, listMsgs, myClubIds, myId, ranking, sendMsg, setClubPhoto, syncKm } from '../clubs';
 import { useApp } from '../theme';
 import { Btn, Card, H, Hdr, Input, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
 
@@ -8,6 +9,9 @@ const monthKm = (ups: any[]) => {
   const d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   return (ups || []).filter((r) => r.kind !== 'moto' && (r.ts || 0) >= a).reduce((x, r) => x + (r.km || 0), 0);
 };
+const Foto = ({ c, size, accent, soft }: { c: { name: string; photo?: string | null }; size: number; accent: string; soft: string }) => c.photo
+  ? <Image source={{ uri: c.photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />
+  : <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: soft, borderWidth: 2, borderColor: accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: accent, fontSize: size * 0.42, fontFamily: ff('700') }}>{(c.name || '?').trim().charAt(0).toUpperCase()}</Text></View>;
 const enc = (c: { id: string; name: string }) => `${c.id}|${c.name}`;
 
 export default function Clubes({ navigation, route }: any) {
@@ -18,6 +22,7 @@ export default function Clubes({ navigation, route }: any) {
   const [all, setAll] = useState<Club[]>([]); const [mine, setMine] = useState<string[]>([]);
   const [loading, setLoading] = useState(true); const [err, setErr] = useState('');
   const [sel, setSel] = useState<Club | null>(null); const [rank, setRank] = useState<Rank[]>([]); const [uid, setUid] = useState('');
+  const [vista, setVista] = useState<'rank' | 'chat'>('rank'); const [msgs, setMsgs] = useState<Msg[]>([]); const [txt, setTxt] = useState(''); const [chatErr, setChatErr] = useState('');
   const [open, setOpen] = useState(false); const [name, setName] = useState(''); const [descr, setDescr] = useState(''); const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -32,8 +37,27 @@ export default function Clubes({ navigation, route }: any) {
   useEffect(() => { load(); }, []);
   useEffect(() => { const id = route?.params?.open; if (id && all.length) { const c = all.find((x) => x.id === id); if (c) abrir(c); } }, [route?.params?.open, all.length]);
 
+  const cargarChat = useCallback(async (id: string) => {
+    try { setMsgs(await listMsgs(id)); setChatErr(''); } catch (e: any) { setChatErr(/messages|relation|schema/i.test(e?.message || '') ? 'El chat aún no está activado en la base de datos.' : (e?.message || 'No se pudo cargar el chat.')); }
+  }, []);
+  useEffect(() => {
+    if (!sel || vista !== 'chat' || !mine.includes(sel.id)) return;
+    cargarChat(sel.id);
+    const id = setInterval(() => cargarChat(sel.id), 4000);
+    return () => clearInterval(id);
+  }, [sel?.id, vista, mine.join(',')]);
+  const enviar = async () => {
+    if (!sel || !txt.trim()) return;
+    const m = txt; setTxt('');
+    try { await sendMsg(sel.id, who, m); await cargarChat(sel.id); } catch (e: any) { setTxt(m); setChatErr(e?.message || 'No se pudo enviar.'); }
+  };
+  const cambiarFoto = async () => {
+    if (!sel) return; setErr('');
+    const u = await pickSmallPhoto(); if (!u) return;
+    try { await setClubPhoto(sel.id, u); const n = { ...sel, photo: u }; setSel(n); setAll((a) => a.map((x) => (x.id === n.id ? n : x))); } catch (e: any) { setErr(/photo|column|schema/i.test(e?.message || '') ? 'La foto del club aún no está activada en la base de datos.' : (e?.message || 'No se pudo cambiar la foto.')); }
+  };
   const abrir = async (c: Club) => {
-    setSel(c); setRank([]); setErr('');
+    setSel(c); setRank([]); setErr(''); setVista('rank'); setMsgs([]); setChatErr('');
     try {
       if (mine.includes(c.id)) await syncKm(c.id, who, km);
       setRank(await ranking(c.id));
@@ -73,18 +97,53 @@ export default function Clubes({ navigation, route }: any) {
         ) : null}
         {list.map((c) => (
           <Card key={c.id} onPress={() => abrir(c)} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Txt bold>{c.name}</Txt>
-              {mine.includes(c.id) ? <Txt size={12} color={t.accentText}>Miembro</Txt> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Foto c={c} size={48} accent={t.accent} soft={t.accentSoft} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Txt bold>{c.name}</Txt>
+                  {mine.includes(c.id) ? <Txt size={12} color={t.accentText}>Miembro</Txt> : null}
+                </View>
+                {c.descr ? <Txt muted size={13}>{c.descr}</Txt> : null}
+                <Txt muted size={12}>{c.members} {c.members === 1 ? 'miembro' : 'miembros'}</Txt>
+              </View>
             </View>
-            {c.descr ? <Txt muted size={13}>{c.descr}</Txt> : null}
-            <Txt muted size={12}>{c.members} {c.members === 1 ? 'miembro' : 'miembros'}</Txt>
           </Card>
         ))}
       </Screen>
 
       <Sheet visible={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''}>
-        {sel?.descr ? <Txt muted>{sel.descr}</Txt> : null}
+        {sel ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Foto c={sel} size={64} accent={t.accent} soft={t.accentSoft} />
+            <View style={{ flex: 1, gap: 6 }}>
+              {sel.descr ? <Txt muted>{sel.descr}</Txt> : null}
+              {sel.owner === uid ? <Btn kind="ghost" label="Cambiar foto del club" onPress={cambiarFoto} style={{ height: 38 }} /> : null}
+            </View>
+          </View>
+        ) : null}
+        {sel && mine.includes(sel.id) ? <SegTabs options={[['rank', 'Clasificación'], ['chat', 'Chat']]} value={vista} onChange={setVista} /> : null}
+        {vista === 'chat' && sel && mine.includes(sel.id) ? (
+          <View style={{ gap: 8 }}>
+            <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 6 }}>
+              {msgs.length === 0 && !chatErr ? <Txt muted size={13}>Aún no hay mensajes. ¡Escribe el primero!</Txt> : null}
+              {msgs.map((m) => {
+                const yo = m.user_id === uid;
+                return (
+                  <View key={m.id} style={{ alignSelf: yo ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: yo ? t.accent : t.input, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }}>
+                    {!yo ? <Text style={{ color: t.accentText, fontSize: 11, fontFamily: ff('700') }}>{m.name}</Text> : null}
+                    <Text style={{ color: yo ? t.onAccent : t.text, fontSize: 15 }}>{m.text}</Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
+            {chatErr ? <Txt color="#DC2626" size={13}>{chatErr}</Txt> : null}
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <TextInput value={txt} onChangeText={setTxt} onSubmitEditing={enviar} maxLength={500} placeholder="Escribe un mensaje…" placeholderTextColor={t.muted} style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.border, backgroundColor: t.input, color: t.text, paddingHorizontal: 16, fontSize: 15 }} />
+              <Pressable onPress={enviar} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 20 }}>➤</Text></Pressable>
+            </View>
+          </View>
+        ) : (<>
         <Txt bold>Clasificación · km este mes</Txt>
         {rank.length === 0 && !err ? <Txt muted size={13}>Cargando…</Txt> : null}
         {rank.map((r, i) => (
@@ -94,6 +153,7 @@ export default function Clubes({ navigation, route }: any) {
             <Text style={{ color: t.text, fontSize: 15, fontFamily: ff('600') }}>{Number(r.km).toFixed(1).replace('.', ',')} km</Text>
           </View>
         ))}
+        </>)}
         {err ? <Txt color="#DC2626" size={13}>{err}</Txt> : null}
         {sel && mine.includes(sel.id) ? <Btn kind="ghost" label="Salir del club" disabled={busy} onPress={() => salir(sel)} /> : sel ? <Btn label="Unirme al club" disabled={busy} onPress={() => unirse(sel)} /> : null}
         <Txt muted size={12}>Los km se actualizan cuando cada persona abre el club.</Txt>

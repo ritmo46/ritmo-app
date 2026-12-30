@@ -40,13 +40,16 @@ export async function api(path: string, method = 'GET', body?: any, prefer?: str
   return t ? JSON.parse(t) : null;
 }
 
-export type Club = { id: string; name: string; descr: string; members: number; owner: string };
+export type Club = { id: string; name: string; descr: string; members: number; owner: string; photo?: string | null };
+export type Msg = { id: number; user_id: string; name: string; text: string; created_at: string };
 export type Rank = { user_id: string; name: string; km: number };
 
 export const myId = async () => (await session()).uid;
 export async function listClubs(): Promise<Club[]> {
-  const r = await api('clubs?select=id,name,descr,owner,members(count)&order=created_at.desc&limit=100');
-  return (r || []).map((c: any) => ({ id: c.id, name: c.name, descr: c.descr, owner: c.owner, members: c.members?.[0]?.count ?? 0 }));
+  let r: any;
+  try { r = await api('clubs?select=id,name,descr,owner,photo,members(count)&order=created_at.desc&limit=100'); }
+  catch { r = await api('clubs?select=id,name,descr,owner,members(count)&order=created_at.desc&limit=100'); }
+  return (r || []).map((c: any) => ({ id: c.id, name: c.name, descr: c.descr, owner: c.owner, photo: c.photo ?? null, members: c.members?.[0]?.count ?? 0 }));
 }
 export async function myClubIds(): Promise<string[]> {
   const uid = await myId();
@@ -65,3 +68,10 @@ export async function createClub(name: string, descr: string, who: string, km: n
 export const join = (id: string, who: string, km: number) => api('members', 'POST', { club_id: id, name: who, km: Math.round(km * 10) / 10 }, 'resolution=merge-duplicates');
 export async function leave(id: string) { const uid = await myId(); await api(`members?club_id=eq.${id}&user_id=eq.${uid}`, 'DELETE'); }
 export async function syncKm(id: string, who: string, km: number) { const uid = await myId(); await api(`members?club_id=eq.${id}&user_id=eq.${uid}`, 'PATCH', { km: Math.round(km * 10) / 10, name: who }); }
+
+export const setClubPhoto = (id: string, photo: string | null) => api(`clubs?id=eq.${id}`, 'PATCH', { photo });
+export async function listMsgs(id: string): Promise<Msg[]> {
+  const r = await api(`messages?club_id=eq.${id}&select=id,user_id,name,text,created_at&order=id.desc&limit=60`);
+  return (r || []).reverse();
+}
+export const sendMsg = (id: string, who: string, text: string) => api('messages', 'POST', { club_id: id, name: who, text: text.trim().slice(0, 500) });

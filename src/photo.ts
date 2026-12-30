@@ -1,5 +1,16 @@
 import * as ImagePicker from 'expo-image-picker';
+import * as IM from 'expo-image-manipulator';
 import { Platform } from 'react-native';
+
+// Foto pequeña (cuadrada, 160 px) como data-URI, para guardarla en la base de datos.
+export async function pickSmallPhoto(): Promise<string | null> {
+  const u = await pickPhoto({ square: true });
+  if (!u) return null;
+  try {
+    const r = await IM.manipulateAsync(u, [{ resize: { width: 160, height: 160 } }], { compress: 0.6, format: IM.SaveFormat.JPEG, base64: true });
+    return r.base64 ? `data:image/jpeg;base64,${r.base64}` : null;
+  } catch { return null; }
+}
 
 // Elige una foto de la galería (o hace una con la cámara). Devuelve una URI/data-URI o null.
 export async function pickPhoto(opts: { camera?: boolean; square?: boolean } = {}): Promise<string | null> {
