@@ -8,8 +8,8 @@ export const parseSecs = (t: string) => t.split(':').reverse().reduce((a, x, i) 
 export const secsOf = (a: Act) => a.secs ?? parseSecs(a.time);
 const DAY = 86400000;
 export const startOfWeek = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-// Las salidas en moto tienen su propio apartado: no cuentan en los kilómetros de correr.
-const withTs = (acts: Act[]) => acts.filter((a) => a.ts && a.kind !== 'moto');
+// Los resúmenes (semana, mes, año) cuentan todas las actividades: correr, bici y moto.
+const withTs = (acts: Act[]) => (acts || []).map((a) => ({ ...a, ts: a.ts || Number(String(a.id || '').slice(1)) || 0 })).filter((a) => a.ts);
 const sum = (acts: Act[]) => acts.reduce((t, a) => t + (a.km || 0), 0);
 const inRange = (acts: Act[], a: number, b: number) => withTs(acts).filter((x) => x.ts! >= a && x.ts! < b);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -41,7 +41,9 @@ export function records(acts: Act[]) {
   const long = runs.reduce((b, a) => (a.km > b.km ? a : b)); const fast = runs.reduce((b, a) => (secsOf(a) / a.km < secsOf(b) / b.km ? a : b)); const time = runs.reduce((b, a) => (secsOf(a) > secsOf(b) ? a : b));
   return [['Más larga', fmtKm(long.km) + ' km', dateOf(long)], ['Mejor ritmo', fmtPace(secsOf(fast), fast.km).replace(' /km', ''), dateOf(fast)], ['Más tiempo', fmtTime(secsOf(time)), dateOf(time)]];
 }
-export const weekKm = (acts: Act[], now = new Date()) => { const w0 = startOfWeek(now).getTime(); return [0, 1, 2, 3, 4, 5, 6].map((i) => +sum(inRange(acts, w0 + i * DAY, w0 + (i + 1) * DAY)).toFixed(1)); };
+// Resumen de la semana de Inicio: cuenta TODAS las actividades (correr, bici y moto).
+const tsOf = (a: Act) => a.ts || Number(String(a.id || '').slice(1)) || 0;
+export const weekKm = (acts: Act[], now = new Date()) => { const w0 = startOfWeek(now).getTime(); return [0, 1, 2, 3, 4, 5, 6].map((i) => +(acts || []).filter((x) => { const t = tsOf(x); return t >= w0 + i * DAY && t < w0 + (i + 1) * DAY; }).reduce((t, x) => t + (Number(x.km) || 0), 0).toFixed(1)); };
 // Forma (CTL, 42 días) y fatiga (ATL, 7 días) a partir de los km de cada día. Devuelve las últimas `n` semanas.
 export function load(acts: Act[], weeks = 10, now = new Date()) {
   const end = startOfWeek(now).getTime() + 7 * DAY; const start = end - weeks * 7 * DAY; let ctl = 0, atl = 0; const forma: number[] = [], fatiga: number[] = [];
