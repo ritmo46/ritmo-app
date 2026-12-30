@@ -14,4 +14,5 @@ for root,_,fs in os.walk('dist/assets'):
         s=s.replace('"'+u+'"','"data:%s;base64,%s"'%(mime,base64.b64encode(open(p,'rb').read()).decode()))
 open('site/app.js','w').write(s)
 P
+sed -i "s#src=\"app.js\"#src=\"app.js?v=$(date +%s)\"#" site/index.html
 echo "Listo: carpeta site/"
