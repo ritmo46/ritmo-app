@@ -54,7 +54,7 @@ export function newRecords(all: Act[], a: Act): string[] {
   const before = all.filter((x) => x.id !== a.id && (x.ts || 0) < (a.ts || Date.now()));
   const out: string[] = [];
   const r0 = rankOf(kmOf(before, a.kind), a.kind), r1 = rankOf(kmOf([...before, a], a.kind), a.kind);
-  if (r1.i > r0.i) out.push(`Nuevo rango en ${RANGOS[a.kind].n.toLowerCase()}: ${r1.icon} ${r1.name}`);
+  if (r1.i > r0.i) out.push(`Nuevo rango en ${RANGOS[a.kind].n.toLowerCase()}: ${r1.name}`);
   if (a.kind === 'moto') return out;
   const prevRuns = runs(before);
   if (a.kind === 'run' && a.km >= 0.5 && secsOf(a) > 0 && prevRuns.length) {
