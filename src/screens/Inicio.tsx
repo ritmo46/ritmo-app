@@ -5,6 +5,8 @@ import { Ini } from '../Avatar';
 import { RealMap } from '../RealMap';
 import { fmtKm, weekKm } from '../stats';
 import { useApp } from '../theme';
+import { RankBadge } from '../RankBadge';
+import { kmOf, rankOf } from '../rangos';
 import { Btn, Card, H, Screen, Sheet, Title, Txt } from '../ui';
 
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -17,7 +19,7 @@ export default function Inicio({ navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <Title right={<Pressable onPress={() => setBell(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Icon name="bell" size={22} color={t.text} /></Pressable>}>Ritmo</Title>
+        <Title after={<Pressable onPress={() => navigation.navigate('Rangos')} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>{(['run', 'bike', 'moto'] as const).map((k) => <RankBadge key={k} kind={k} tier={rankOf(kmOf(s.uploads as any, k), k).i} size={34} />)}</Pressable>} right={<Pressable onPress={() => setBell(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Icon name="bell" size={22} color={t.text} /></Pressable>}>Ritmo</Title>
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View><Txt muted size={12}>Esta semana</Txt><Text style={{ color: t.text, fontSize: 28, ...H }}>{fmtKm(tot)} km</Text></View>

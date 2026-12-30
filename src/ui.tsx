@@ -17,9 +17,9 @@ export function Screen({ children, scroll = true, pad = 20 }: { children: React.
     </SafeAreaView>
   );
 }
-export function Title({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+export function Title({ children, right, after }: { children: React.ReactNode; right?: React.ReactNode; after?: React.ReactNode }) {
   const { t } = useApp();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: t.text, fontSize: 28, ...H }}>{children}</Text>{right}</View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={{ color: t.text, fontSize: 28, ...H }}>{children}</Text>{after}</View>{right}</View>;
 }
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const { t } = useApp();
