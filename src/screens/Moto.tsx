@@ -79,11 +79,11 @@ export function MotoDetalle({ navigation, route }: any) {
         </View>
         <Section>Tramos más rápidos</Section>
         <Card style={{ paddingVertical: 4 }}>
-          {ms.fastest.length === 0 ? <Txt muted style={{ padding: 12 }}>Hacen falta al menos 1 km recorrido para calcular tramos.</Txt> : ms.fastest.map((x: any, i: number) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: i < ms.fastest.length - 1 ? 1 : 0, borderBottomColor: t.border }}><Txt bold>{i + 1}. Del km {x.from} al {x.to}</Txt><Txt bold color={t.accent}>{Math.round(x.kmh)} km/h</Txt></View>)}
+          {(ms.fastest || []).length === 0 ? <Txt muted style={{ padding: 12 }}>Hacen falta al menos 1 km recorrido para calcular tramos.</Txt> : (ms.fastest || []).map((x: any, i: number) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: i < (ms.fastest || []).length - 1 ? 1 : 0, borderBottomColor: t.border }}><Txt bold>{i + 1}. Del km {x.from} al {x.to}</Txt><Txt bold color={t.accent}>{Math.round(x.kmh)} km/h</Txt></View>)}
         </Card>
         <Section>Paradas</Section>
         <Card style={{ gap: 10 }}>
-          <Txt muted size={13}>{ms.stops.length ? `${ms.stops.length} ${ms.stops.length === 1 ? 'parada' : 'paradas'} · ${dur(ms.stoppedSecs)} parado en total` : 'No hiciste paradas de más de 20 segundos.'}</Txt>
+          <Txt muted size={13}>{(ms.stops || []).length ? `${(ms.stops || []).length} ${(ms.stops || []).length === 1 ? 'parada' : 'paradas'} · ${dur(ms.stoppedSecs)} parado en total` : 'No hiciste paradas de más de 20 segundos.'}</Txt>
           {stops.map((st, i) => <View key={i} style={{ gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.border }}>
             <Txt bold>{places[i] || `${st.latitude.toFixed(4)}, ${st.longitude.toFixed(4)}`}</Txt>
             <Txt muted size={12}>{hhmm(st.at)} · {dur(st.secs)}{stopWx[i] ? ` · ${wxIcon(stopWx[i]!.code)} ${Math.round(stopWx[i]!.temp)}° · humedad ${Math.round(stopWx[i]!.hum)} %` : ''}</Txt>
