@@ -4,6 +4,7 @@ import { Bike, Moto, Runner } from '../Avatar';
 import { Image } from 'react-native';
 import { Icon } from '../icons';
 import { useApp } from '../theme';
+import { badges } from '../logros';
 import { Btn, Card, Circle, H, PlusChip, Row, Screen, Sheet, Switch, Txt, ff, Section } from '../ui';
 
 export default function Perfil({ navigation }: any) {
@@ -34,6 +35,7 @@ export default function Perfil({ navigation }: any) {
           {mine.map((c, i) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: i ? t.card : t.accent, borderWidth: i ? 1 : 0, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i ? t.text : t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
         </Card>
         <Card style={{ paddingVertical: 2 }}>
+          <Row title="Récords y logros" right={<><Txt color={t.accentText} size={13}>{badges(s.uploads).filter((b) => b.done).length}/{badges(s.uploads).length}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Logros')} />
           <Row title="Subir actividad" right={<><Txt color={t.accentText} size={13}>{s.uploads.length ? s.uploads.length + ' subidas' : 'GPX o manual'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Subir')} />
           <Row title="Bicicleta" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'bike').length} salidas</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Bici')} />
           <Row title="Moto" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'moto').length} salidas</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Moto')} />
