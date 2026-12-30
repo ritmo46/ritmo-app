@@ -20,7 +20,9 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
   const { t } = useApp();
   const [w, setW] = useState(0);
   const [prog, setProg] = useState(animate ? 0 : 1);
-  const pts = points.length ? points : center ? [center] : [];
+  const good = (q: any) => q && Number.isFinite(q.latitude) && Number.isFinite(q.longitude);
+  const clean = (points || []).filter(good);
+  const pts = clean.length ? clean : center && good(center) ? [center] : [];
   useEffect(() => {
     if (!animate) { setProg(1); return; }
     let raf = 0; const t0 = Date.now(); const dur = 7000; setProg(0);
