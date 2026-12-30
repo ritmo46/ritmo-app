@@ -11,7 +11,7 @@ import { openDefaultMusic } from '../music';
 import { Icon } from '../icons';
 import { useApp } from '../theme';
 import { Linking } from 'react-native';
-import { Btn, Card, Chip, H, Screen, Sheet, Stat, Txt } from '../ui';
+import { Btn, Card, Chip, H, Screen, Sheet, Stat, Txt, ff } from '../ui';
 
 const rad = (x: number) => (x * Math.PI) / 180;
 function hav(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
@@ -95,6 +95,7 @@ export default function Grabar({ navigation, route: nav }: any) {
           {gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow />}
           <Pressable onPress={() => setMusic(true)} style={{ position: 'absolute', left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: playing ? t.accent : t.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name="music" size={20} color={playing ? t.onAccent : t.text} /></Pressable>
         </View>
+        <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ alignSelf: 'flex-end', height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
         {banner ? <Card style={{ backgroundColor: t.text }}><Text style={{ color: t.bg, fontWeight: '600' }}>🔊 {banner}</Text></Card> : null}
         {wx ? <Card style={{ gap: 2, paddingVertical: 10 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Txt bold>{wxIcon(wx.code)} {Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}{byCity ? ` · según ${s.city}` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
         <View><Txt muted size={13}>{state === 'pause' ? 'Tiempo · en pausa' : 'Tiempo'}</Txt><Text style={{ color: t.text, fontSize: 60, ...H, fontVariant: ['tabular-nums'] }}>{fmt(secs)}</Text></View>

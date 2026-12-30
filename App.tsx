@@ -19,6 +19,7 @@ import Grabar from './src/screens/Grabar';
 import Rutas from './src/screens/Rutas';
 import RutaCrear from './src/screens/RutaCrear';
 import Clubes from './src/screens/Clubes';
+import SOS from './src/screens/SOS';
 import Perfil from './src/screens/Perfil';
 import Resumen from './src/screens/Resumen';
 import Subir from './src/screens/Subir';
@@ -85,6 +86,7 @@ function Root() {
         <Stack.Screen name="Avatar" component={AvatarScreen} />
         <Stack.Screen name="RutaCrear" component={RutaCrear} />
         <Stack.Screen name="Clubes" component={Clubes} />
+        <Stack.Screen name="SOS" component={SOS} />
         <Stack.Screen name="Bici" component={BiciHome} />
         <Stack.Screen name="Moto" component={MotoHome} />
         <Stack.Screen name="MotoDetalle" component={MotoDetalle} />
