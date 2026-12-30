@@ -8,13 +8,13 @@ type Ses = { access_token: string; refresh_token: string; expires_at: number; ui
 let ses: Ses | null = null;
 const KEY = 'ritmo-sb';
 
-const H = { apikey: SB_KEY, 'Content-Type': 'application/json' };
-const save = async (j: any) => {
+export const H = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+export const save = async (j: any) => {
   ses = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600), uid: j.user?.id || ses?.uid || '' };
   try { await AsyncStorage.setItem(KEY, JSON.stringify(ses)); } catch {}
 };
 
-async function session(): Promise<Ses> {
+export async function session(): Promise<Ses> {
   if (!ses) { try { const v = await AsyncStorage.getItem(KEY); if (v) ses = JSON.parse(v); } catch {} }
   const now = Math.floor(Date.now() / 1000);
   if (ses && ses.expires_at - 60 > now) return ses;
@@ -28,7 +28,7 @@ async function session(): Promise<Ses> {
   return ses!;
 }
 
-async function api(path: string, method = 'GET', body?: any, prefer?: string) {
+export async function api(path: string, method = 'GET', body?: any, prefer?: string) {
   const s = await session();
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
     method,

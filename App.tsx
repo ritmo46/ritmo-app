@@ -20,6 +20,8 @@ import Rutas from './src/screens/Rutas';
 import RutaCrear from './src/screens/RutaCrear';
 import Clubes from './src/screens/Clubes';
 import SOS from './src/screens/SOS';
+import Copia from './src/screens/Copia';
+import { saveBackup, savedEmail } from './src/cloud';
 import Perfil from './src/screens/Perfil';
 import Resumen from './src/screens/Resumen';
 import Subir from './src/screens/Subir';
@@ -87,6 +89,7 @@ function Root() {
         <Stack.Screen name="RutaCrear" component={RutaCrear} />
         <Stack.Screen name="Clubes" component={Clubes} />
         <Stack.Screen name="SOS" component={SOS} />
+        <Stack.Screen name="Copia" component={Copia} />
         <Stack.Screen name="Bici" component={BiciHome} />
         <Stack.Screen name="Moto" component={MotoHome} />
         <Stack.Screen name="MotoDetalle" component={MotoDetalle} />
@@ -94,8 +97,20 @@ function Root() {
     </NavigationContainer>
   );
 }
+// Copia automática: si hay cuenta con email, guarda la copia unos segundos después de cada cambio importante.
+function AutoBackup() {
+  const { s } = useApp();
+  const key = [s.uploads.length, (s.routes || []).length, (s.goals || []).length, (s.shoes || []).length, (s.clubs || []).length, s.fullName, s.city].join('|');
+  const first = React.useRef(true);
+  React.useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const id = setTimeout(async () => { try { if (await savedEmail()) await saveBackup(s); } catch {} }, 5000);
+    return () => clearTimeout(id);
+  }, [key]);
+  return null;
+}
 export default function App() {
   const [ok] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold, SpaceGrotesk_700Bold });
   if (!ok) return null;
-  return <SafeAreaProvider><AppProvider><Root /></AppProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><AppProvider><AutoBackup /><Root /></AppProvider></SafeAreaProvider>;
 }

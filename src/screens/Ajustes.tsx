@@ -20,6 +20,7 @@ export default function Ajustes({ navigation }: any) {
         <Row title="Voz del entrenador" right={<Segmented options={[['f', 'Femenina'], ['m', 'Masculina']]} value={s.gender} onChange={(g) => { set({ gender: g }); say(g); }} />} />
         <Row title="Probar voz" right={<Btn label="Escuchar" onPress={() => say(s.gender)} style={{ height: 36, paddingHorizontal: 14 }} />} />
         <Row title="Unidades" right={<Segmented options={[['km', 'km'], ['mi', 'mi']]} value={s.units} onChange={(u) => set({ units: u })} />} />
+        <Row title="Copia de seguridad en la nube" sub="Guarda tus carreras y recupéralas en otro móvil" onPress={() => navigation.navigate('Copia')} />
         <Row title="SOS y contacto de emergencia" sub={s.sos?.name ? 'Avisa a ' + s.sos.name + ' por WhatsApp' : 'Elige a quién avisar si te caes'} onPress={() => navigation.navigate('SOS')} />
         <Row title="Privacidad y datos" sub="Política, términos, borrar cuenta" onPress={() => navigation.navigate('Privacidad')} last />
       </Card>
