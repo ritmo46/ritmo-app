@@ -7,7 +7,8 @@ import { kmOf, rankOf } from './rangos';
 import { mix, useApp } from './theme';
 
 // Avatares realistas: se dibujan con avatarSvg.ts a partir de tu aspecto (Ajustes del avatar) y de tu rango.
-const RATIO = { run: 64 / 92, bike: 94 / 74, moto: 124 / 74 };
+const RATIO = { run: 64 / 92, bike: 94 / 84, moto: 124 / 84 };
+const RATIO_REAL = { run: 64 / 92, bike: 94 / 74, moto: 124 / 74 };
 function useLook(kind: 'run' | 'bike' | 'moto', moving: boolean) {
   const { s } = useApp();
   const [tick, setTick] = React.useState(0);
@@ -17,17 +18,18 @@ function useLook(kind: 'run' | 'bike' | 'moto', moving: boolean) {
     return () => clearInterval(id);
   }, [moving, kind]);
   const tier = rankOf(kmOf(s.uploads as any, kind), kind).i;
-  const look: Look = { skin: s.skin, accent: s.cap, shirt: s.shirt, hair: s.hair, hairColor: s.hairColor, beard: s.beard, glasses: s.glasses, head: s.head, tier, motoColor: s.motoColor, helmet: s.helmet, pose: kind === 'moto' ? 0 : tick % 2, wheel: tick * 38 };
+  const look: Look = { style: s.avStyle, skin: s.skin, accent: s.cap, shirt: s.shirt, hair: s.hair, hairColor: s.hairColor, beard: s.beard, glasses: s.glasses, head: s.head, tier, motoColor: s.motoColor, helmet: s.helmet, pose: kind === 'moto' ? 0 : tick % 2, wheel: tick * 38 };
   return { look, s };
 }
 type AvProps = { size?: number; moving?: boolean; face?: boolean; skin?: string; cap?: string; shirt?: string; bike?: string; helmet?: string };
 const FACE_VB = { run: '22 -2 30 30', bike: '47 -4 32 32', moto: '59 -3 30 30' };
+const FACE_TOON = { run: '19 3 33 33', bike: '44 -8 36 36', moto: '53 -8 38 38' };
 function Av({ kind, size = 80, moving = false, face = false, ...o }: AvProps & { kind: 'run' | 'bike' | 'moto' }) {
   const { look } = useLook(kind, moving);
   if (o.skin) look.skin = o.skin; if (o.cap) look.accent = o.cap; if (o.shirt) look.shirt = o.shirt; if (o.bike) look.motoColor = o.bike; if (o.helmet) look.helmet = o.helmet;
   let xml = kind === 'run' ? runnerSvg(look) : kind === 'bike' ? bikeSvg(look) : motoSvg(look);
-  if (face) { xml = xml.replace(/viewBox="[^"]+"/, `viewBox="${FACE_VB[kind]}"`); return <SvgXml xml={xml} width={size} height={size} />; }
-  return <SvgXml xml={xml} width={size * RATIO[kind]} height={size} />;
+  if (face) { xml = xml.replace(/viewBox="[^"]+"/, `viewBox="${look.style === 'real' ? FACE_VB[kind] : FACE_TOON[kind]}"`); return <SvgXml xml={xml} width={size} height={size} />; }
+  return <SvgXml xml={xml} width={size * (look.style === 'real' ? RATIO_REAL : RATIO)[kind]} height={size} />;
 }
 export function Runner(p: AvProps) { return <Av kind="run" {...p} />; }
 export function Bike(p: AvProps) { return <Av kind="bike" {...p} />; }
