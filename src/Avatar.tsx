@@ -7,7 +7,7 @@ import { kmOf, rankOf } from './rangos';
 import { mix, useApp } from './theme';
 
 // Avatares realistas: se dibujan con avatarSvg.ts a partir de tu aspecto (Ajustes del avatar) y de tu rango.
-const RATIO = { run: 64 / 92, bike: 94 / 72, moto: 124 / 74 };
+const RATIO = { run: 64 / 92, bike: 94 / 74, moto: 124 / 74 };
 function useLook(kind: 'run' | 'bike' | 'moto', moving: boolean) {
   const { s } = useApp();
   const [tick, setTick] = React.useState(0);

@@ -1,10 +1,8 @@
-// Avatares realistas (dibujo vectorial plano con sombreado suave). Se generan como SVG para poder animarlos y reutilizarlos.
+// Avatares realistas con volumen: degradados cilíndricos en cada miembro, pliegues de ropa, rostro detallado y equipamiento.
 export type Look = {
   skin: string; accent: string; shirt: string;
   hair?: string; hairColor?: string; beard?: string; glasses?: boolean; head?: string; // head: 'gorra' | 'cinta' | 'nada'
-  tier?: number; // rango (0-6): color del brazalete
-  pose?: number; // 0 | 1: fotograma de la zancada / pedaleo
-  motoColor?: string; helmet?: string; wheel?: number;
+  tier?: number; pose?: number; motoColor?: string; helmet?: string; wheel?: number;
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
@@ -14,165 +12,270 @@ export function shade(hex: string, amt: number) { // amt -1..1
   return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('');
 }
 const METAL = ['#C97B3A', '#C3CAD5', '#F0B41A', '#5FCBF7', '#A664F7', '#EA474C', '#FFC72E'];
-const lerp = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const seg = (p: number[], q: number[], w: number, c: string, extra = '') => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
-const band = (p: number[], q: number[], t: number, w: number, c: string) => { // banda perpendicular al miembro
+type P = number[];
+const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const f2 = (n: number) => +n.toFixed(2);
+
+// Constructor: acumula degradados y formas con ids únicos por avatar.
+class B {
+  defs: string[] = []; n = 0; constructor(public u: string) {}
+  id() { return `${this.u}${this.n++}`; }
+  grad(stops: [number, string, number?][], x1: number, y1: number, x2: number, y2: number) {
+    const id = this.id();
+    this.defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}">${stops.map((s) => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</linearGradient>`);
+    return `url(#${id})`;
+  }
+  rad(stops: [number, string, number?][], cx: number, cy: number, r: number) {
+    const id = this.id();
+    this.defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(r)}">${stops.map((s) => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</radialGradient>`);
+    return `url(#${id})`;
+  }
+  // Miembro cónico (cápsula con radios distintos) con sombreado cilíndrico.
+  taper(a: P, b: P, r1: number, r2: number, c: string, light = 0.2, dark = 0.3) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nx = dy / L, ny = -dx / L;
+    if (nx * 0.45 + ny * -0.9 < 0) { nx = -nx; ny = -ny; } // la luz llega desde arriba-delante
+    const m = lerp(a, b, 0.5), r = (r1 + r2) / 2;
+    const g = this.grad([[0, shade(c, light)], [0.42, c], [1, shade(c, -dark)]], m[0] + nx * r, m[1] + ny * r, m[0] - nx * r, m[1] - ny * r);
+    const px = -dy / L, py = dx / L;
+    const pts = [[a[0] + px * r1, a[1] + py * r1], [b[0] + px * r2, b[1] + py * r2], [b[0] - px * r2, b[1] - py * r2], [a[0] - px * r1, a[1] - py * r1]].map((q) => `${f2(q[0])},${f2(q[1])}`).join(' ');
+    return `<polygon points="${pts}" fill="${g}"/><circle cx="${f2(a[0])}" cy="${f2(a[1])}" r="${r1}" fill="${g}"/><circle cx="${f2(b[0])}" cy="${f2(b[1])}" r="${r2}" fill="${g}"/>`;
+  }
+}
+const line = (p: P, q: P, w: number, c: string, o = 1) => `<line x1="${f2(p[0])}" y1="${f2(p[1])}" x2="${f2(q[0])}" y2="${f2(q[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${o}"/>`;
+const band = (p: P, q: P, t: number, w: number, c: string, sw = 1.5) => {
   const m = lerp(p, q, t), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-  return `<line x1="${(m[0] - nx * w).toFixed(2)}" y1="${(m[1] - ny * w).toFixed(2)}" x2="${(m[0] + nx * w).toFixed(2)}" y2="${(m[1] + ny * w).toFixed(2)}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<line x1="${f2(m[0] - nx * w)}" y1="${f2(m[1] - ny * w)}" x2="${f2(m[0] + nx * w)}" y2="${f2(m[1] + ny * w)}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
 };
+let SEQ = 0;
+const uid = (_L: Look, k: string) => k + (SEQ++ % 100000).toString(36) + '_';
+const wrap = (b: B, vb: string, w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}"><defs>${b.defs.join('')}</defs>${body}</svg>`;
+const SHORTS = '#161A22';
 
 // ---------- cabeza (perfil mirando a la derecha) ----------
-function head(L: Look, cx: number, cy: number, helmetColor?: string) {
-  const skin = L.skin, dk = shade(skin, -0.2), hc = L.hairColor || '#2B1B12';
+function head(b: B, L: Look, cx: number, cy: number, helmetColor?: string) {
+  const skin = L.skin, dk = shade(skin, -0.24), lt = shade(skin, 0.22), hc = L.hairColor || '#2B1B12';
   const hair = L.hair || 'corto', beard = L.beard || 'no', hw = helmetColor ? 'casco' : (L.head || 'gorra');
+  const skinG = b.rad([[0, shade(skin, 0.16)], [0.6, skin], [1, shade(skin, -0.2)]], cx + 2, cy - 1.5, 9);
+  const hairG = b.grad([[0, shade(hc, 0.3)], [0.5, hc], [1, shade(hc, -0.35)]], cx + 2, cy - 8, cx - 4, cy + 4);
   const hairBack = hw === 'casco' ? '' : hair === 'largo'
-    ? `<path d="M${cx - 5.5} ${cy - 2} C${cx - 9} ${cy + 3} ${cx - 9.5} ${cy + 10} ${cx - 8} ${cy + 15} C${cx - 5} ${cy + 13} ${cx - 3} ${cy + 8} ${cx - 2.5} ${cy + 3} Z" fill="${hc}"/>`
-    : hair === 'coleta' ? `<path d="M${cx - 5} ${cy - 3} C${cx - 10} ${cy - 3} ${cx - 12} ${cy + 3} ${cx - 10} ${cy + 9} C${cx - 8.6} ${cy + 5} ${cx - 7} ${cy + 1} ${cx - 4} ${cy - 0.5} Z" fill="${hc}"/><ellipse cx="${cx - 5.6}" cy="${cy - 2.4}" rx="1.2" ry="1.5" fill="${L.accent}"/>` : '';
-  const hairTop = hw === 'casco' ? '' : hair === 'rapado' ? `<path d="M${cx - 5.6} ${cy - 1} C${cx - 6.5} ${cy - 6.5} ${cx - 1} ${cy - 8.2} ${cx + 3} ${cy - 7} C${cx + 5.6} ${cy - 6} ${cx + 6} ${cy - 4} ${cx + 6} ${cy - 3} C${cx + 3} ${cy - 5} ${cx - 2} ${cy - 5.4} ${cx - 4.6} ${cy - 2.5} Z" fill="${hc}" opacity=".35"/>`
-    : hair === 'rizado' ? [[-4, -5], [-1.5, -7], [1.8, -7.2], [4.6, -5.4], [-5.6, -2.4], [-3, -4.6], [0.4, -5.4], [3.4, -4.2]].map((p) => `<circle cx="${cx + p[0]}" cy="${cy + p[1]}" r="2.3" fill="${hc}"/>`).join('')
-    : `<path d="M${cx - 6.2} ${cy + 0.5} C${cx - 7.6} ${cy - 6.5} ${cx - 1} ${cy - 8.6} ${cx + 3.2} ${cy - 7.4} C${cx + 5.8} ${cy - 6.6} ${cx + 6.6} ${cy - 4} ${cx + 6.4} ${cy - 2.4} C${cx + 4} ${cy - 4.6} ${cx - 1} ${cy - 4.6} ${cx - 3.6} ${cy - 2.2} C${cx - 4.6} ${cy - 1} ${cx - 4.8} ${cy} ${cx - 5} ${cy + 3} Z" fill="${hc}"/>`;
-  const beardSvg = beard === 'no' ? '' : `<path d="M${cx - 1} ${cy + 3.4} C${cx + 0.6} ${cy + ((beard === 'larga') ? 10.4 : 8.2)} ${cx + 5} ${cy + ((beard === 'larga') ? 9.6 : 7.6)} ${cx + 6} ${cy + 3.8} C${cx + 4.2} ${cy + 5.4} ${cx + 2.2} ${cy + 5.2} ${cx + 1.4} ${cy + 4} C${cx + 0.6} ${cy + 3.4} ${cx - 0.2} ${cy + 3.4} ${cx - 1} ${cy + 3.4} Z" fill="${hc}"/><path d="M${cx + 2.4} ${cy + 5.2} q1.6 -0.7 3.2 0" stroke="${hc}" stroke-width="1" fill="none"/>`;
-  const glasses = L.glasses ? `<path d="M${cx + 0.6} ${cy - 1.8} h6.6 v2.6 c0 1.6 -1.2 2.4 -2.8 2.4 h-1.2 c-1.6 0 -2.6 -1 -2.6 -2.4 Z" fill="#101419"/><path d="M${cx + 1} ${cy - 1.4} h5.8" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/><line x1="${cx + 0.6}" y1="${cy - 1.4}" x2="${cx - 4.4}" y2="${cy - 1}" stroke="#101419" stroke-width=".9" stroke-linecap="round"/>` : '';
+    ? `<path d="M${cx - 5.5} ${cy - 3} C${cx - 10.5} ${cy + 2} ${cx - 11} ${cy + 11} ${cx - 8.6} ${cy + 16.4} C${cx - 5} ${cy + 14.4} ${cx - 2.4} ${cy + 9} ${cx - 2.4} ${cy + 3} Z" fill="${hairG}"/><path d="M${cx - 7} ${cy + 1} C${cx - 8.4} ${cy + 6} ${cx - 8.2} ${cy + 11} ${cx - 7.2} ${cy + 14}" stroke="${shade(hc, 0.3)}" stroke-width=".5" fill="none" opacity=".6"/><path d="M${cx - 5} ${cy + 2} C${cx - 5.6} ${cy + 7} ${cx - 5.2} ${cy + 11} ${cx - 4.4} ${cy + 13}" stroke="${shade(hc, -0.3)}" stroke-width=".5" fill="none" opacity=".6"/>`
+    : hair === 'coleta' ? `<path d="M${cx - 5} ${cy - 3.4} C${cx - 11.4} ${cy - 3} ${cx - 13.4} ${cy + 4} ${cx - 10.4} ${cy + 11} C${cx - 8.6} ${cy + 6} ${cx - 7.4} ${cy + 1.4} ${cx - 3.8} ${cy - 0.8} Z" fill="${hairG}"/><path d="M${cx - 10} ${cy + 0} C${cx - 11.4} ${cy + 3} ${cx - 11.6} ${cy + 7} ${cx - 10.6} ${cy + 9.6}" stroke="${shade(hc, 0.3)}" stroke-width=".5" fill="none" opacity=".7"/><ellipse cx="${cx - 5.6}" cy="${cy - 2.6}" rx="1.3" ry="1.7" fill="${L.accent}"/>` : '';
+  const hairTop = hw === 'casco' ? '' : hair === 'rapado'
+    ? `<path d="M${cx - 5.8} ${cy - 0.6} C${cx - 6.8} ${cy - 6.8} ${cx - 1} ${cy - 8.6} ${cx + 3.2} ${cy - 7.4} C${cx + 5.8} ${cy - 6.4} ${cx + 6.2} ${cy - 4.4} ${cx + 6.2} ${cy - 3.2} C${cx + 3} ${cy - 5.6} ${cx - 2} ${cy - 5.8} ${cx - 4.8} ${cy - 2.6} Z" fill="${hc}" opacity=".42"/>`
+    : hair === 'rizado' ? [[-4.8, -3.6], [-3.6, -6], [-1.2, -7.4], [1.6, -7.8], [4.2, -6.6], [5.6, -4.2], [-5.8, -1], [-2.4, -4.6], [0.4, -5.8], [3.2, -4.8]].map((p, i) => `<circle cx="${cx + p[0]}" cy="${cy + p[1]}" r="2.5" fill="${i % 2 ? shade(hc, 0.14) : hc}"/>`).join('') + `<circle cx="${cx - 0.6}" cy="${cy - 6.6}" r="1" fill="${shade(hc, 0.4)}" opacity=".6"/>`
+    : `<path d="M${cx - 6.4} ${cy + 0.8} C${cx - 8} ${cy - 7} ${cx - 1} ${cy - 9.4} ${cx + 3.4} ${cy - 8} C${cx + 6.2} ${cy - 7} ${cx + 7} ${cy - 4.2} ${cx + 6.6} ${cy - 2.2} C${cx + 5.2} ${cy - 3.6} ${cx + 3.4} ${cy - 4.6} ${cx + 1} ${cy - 4.8} C${cx - 1.6} ${cy - 4.8} ${cx - 3.4} ${cy - 3.2} ${cx - 4.2} ${cy - 1.2} C${cx - 4.8} ${cy} ${cx - 4.8} ${cy + 1.6} ${cx - 5} ${cy + 3.6} Z" fill="${hairG}"/><path d="M${cx - 3} ${cy - 6.6} C${cx} ${cy - 8} ${cx + 3} ${cy - 7.4} ${cx + 4.6} ${cy - 5.8}" stroke="${shade(hc, 0.4)}" stroke-width=".6" fill="none" opacity=".7" stroke-linecap="round"/><path d="M${cx - 5.2} ${cy - 2.4} C${cx - 5.8} ${cy - 0.6} ${cx - 5.8} ${cy + 1.4} ${cx - 5.4} ${cy + 3.4}" stroke="${shade(hc, -0.3)}" stroke-width=".6" fill="none" opacity=".6"/>`;
+  const beardSvg = beard === 'no' ? '' : (() => { const long = beard === 'larga'; const bg = b.grad([[0, shade(hc, 0.2)], [1, shade(hc, -0.3)]], cx, cy + 3, cx, cy + (long ? 11 : 8)); return `<path d="M${cx - 2.6} ${cy + 1.6} C${cx - 2.2} ${cy + (long ? 11.6 : 9)} ${cx + 4.4} ${cy + (long ? 11.2 : 8.8)} ${cx + 6.5} ${cy + 3.8} C${cx + 5} ${cy + 5.4} ${cx + 3} ${cy + 5.2} ${cx + 2} ${cy + 4.2} C${cx + 1} ${cy + 3.6} ${cx + 0} ${cy + 3.8} ${cx - 0.6} ${cy + 3} C${cx - 1.4} ${cy + 2.4} ${cx - 2} ${cy + 1.8} ${cx - 2.6} ${cy + 1.6} Z" fill="${bg}"/><path d="M${cx + 2.4} ${cy + 5.6} q1.7 -0.5 3.4 0.1" stroke="${shade(hc, -0.2)}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`; })();
+  const glasses = L.glasses ? (() => { const lg = b.grad([[0, '#5C6C7D'], [0.5, '#1B2027'], [1, '#07090B']], cx, cy - 2, cx + 6, cy + 3); return `<path d="M${cx + 0.2} ${cy - 2} H${cx + 7.4} V${cy + 0.8} C${cx + 7.4} ${cy + 2.6} ${cx + 6} ${cy + 3.2} ${cx + 4.6} ${cy + 3.2} H${cx + 3} C${cx + 1.2} ${cy + 3.2} ${cx + 0.2} ${cy + 2} ${cx + 0.2} ${cy + 0.4} Z" fill="${lg}" stroke="#0A0C0F" stroke-width=".5"/><path d="M${cx + 1.2} ${cy - 1.2} L${cx + 3.2} ${cy - 1.2} L${cx + 1.6} ${cy + 1.4}" stroke="#fff" stroke-opacity=".4" stroke-width=".6" fill="none"/><line x1="${cx + 0.2}" y1="${cy - 1.2}" x2="${cx - 4.6}" y2="${cy - 0.6}" stroke="#0A0C0F" stroke-width=".9" stroke-linecap="round"/>`; })() : '';
   let wear = '';
-  if (hw === 'gorra') wear = `<path d="M${cx - 6.6} ${cy - 0.8} C${cx - 7.2} ${cy - 8.6} ${cx - 0.5} ${cy - 10.4} ${cx + 3.8} ${cy - 8.6} C${cx + 6} ${cy - 7.6} ${cx + 6.8} ${cy - 5} ${cx + 6.6} ${cy - 3.6} L${cx - 6.6} ${cy - 3.2} Z" fill="${L.accent}"/><path d="M${cx + 5} ${cy - 5} C${cx + 9} ${cy - 5} ${cx + 12.4} ${cy - 3.6} ${cx + 13.2} ${cy - 2.4} C${cx + 9} ${cy - 2.2} ${cx + 6.6} ${cy - 2.6} ${cx + 5} ${cy - 3.2} Z" fill="${shade(L.accent, -0.25)}"/><path d="M${cx - 4} ${cy - 7.6} C${cx - 1} ${cy - 9} ${cx + 3} ${cy - 8.8} ${cx + 4.6} ${cy - 7.2}" stroke="#fff" stroke-opacity=".28" stroke-width=".8" fill="none"/>`;
-  if (hw === 'cinta') wear = `<path d="M${cx - 6.3} ${cy - 3.4} C${cx - 2} ${cy - 5.6} ${cx + 3} ${cy - 5.4} ${cx + 6.5} ${cy - 3.4} L${cx + 6.5} ${cy - 1.2} C${cx + 3} ${cy - 3.2} ${cx - 2} ${cy - 3.4} ${cx - 6.3} ${cy - 1.2} Z" fill="${L.accent}"/>`;
-  const helmet = helmetColor ? `<path d="M${cx - 7.2} ${cy + 3} C${cx - 8.6} ${cy - 7.4} ${cx - 1} ${cy - 11} ${cx + 4.6} ${cy - 8.6} C${cx + 8.4} ${cy - 7} ${cx + 9} ${cy - 2} ${cx + 8.6} ${cy + 1.6} L${cx + 7} ${cy + 4.6} C${cx + 3} ${cy + 5.6} ${cx - 3} ${cy + 5.6} ${cx - 7.2} ${cy + 3} Z" fill="${helmetColor}"/><path d="M${cx + 1.4} ${cy - 3.6} C${cx + 6} ${cy - 4.6} ${cx + 9} ${cy - 2.6} ${cx + 8.8} ${cy + 0.6} C${cx + 6} ${cy + 1} ${cx + 3} ${cy + 0.6} ${cx + 1.4} ${cy - 0.6} Z" fill="#14181D"/><path d="M${cx - 4} ${cy - 7.4} C${cx} ${cy - 9.6} ${cx + 4.4} ${cy - 8.6} ${cx + 5.4} ${cy - 7}" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/>` : '';
+  if (hw === 'gorra') {
+    const cg = b.grad([[0, shade(L.accent, 0.22)], [0.55, L.accent], [1, shade(L.accent, -0.3)]], cx + 2, cy - 10, cx - 4, cy);
+    const vg = b.grad([[0, shade(L.accent, -0.05)], [1, shade(L.accent, -0.42)]], cx + 6, cy - 5, cx + 12, cy - 1);
+    wear = `<path d="M${cx - 7} ${cy - 0.6} C${cx - 7.8} ${cy - 9.4} ${cx - 0.6} ${cy - 11.4} ${cx + 4} ${cy - 9.4} C${cx + 6.6} ${cy - 8.2} ${cx + 7.4} ${cy - 5.4} ${cx + 7.2} ${cy - 3.6} L${cx - 7} ${cy - 3} Z" fill="${cg}"/>
+      <path d="M${cx + 0.4} ${cy - 10.4} C${cx - 1} ${cy - 7.6} ${cx - 1.4} ${cy - 5} ${cx - 1} ${cy - 3.2}" stroke="#000" stroke-opacity=".22" stroke-width=".5" fill="none"/><path d="M${cx + 3.4} ${cy - 9.6} C${cx + 4} ${cy - 7} ${cx + 4.2} ${cy - 5} ${cx + 3.8} ${cy - 3.4}" stroke="#000" stroke-opacity=".22" stroke-width=".5" fill="none"/>
+      <circle cx="${cx + 0.8}" cy="${cy - 10.6}" r=".9" fill="${shade(L.accent, -0.2)}"/>
+      <path d="M${cx - 7} ${cy - 3.4} L${cx + 7.2} ${cy - 3.8}" stroke="#000" stroke-opacity=".3" stroke-width="1.2"/>
+      <path d="M${cx + 5.6} ${cy - 5.6} C${cx + 9.6} ${cy - 5.8} ${cx + 13.4} ${cy - 4.2} ${cx + 14.4} ${cy - 2.6} C${cx + 10} ${cy - 2.2} ${cx + 7.4} ${cy - 2.8} ${cx + 5.6} ${cy - 3.5} Z" fill="${vg}"/>
+      <path d="M${cx + 6.4} ${cy - 5.2} C${cx + 9.4} ${cy - 5.2} ${cx + 12.4} ${cy - 4} ${cx + 13.4} ${cy - 3}" stroke="#fff" stroke-opacity=".3" stroke-width=".5" fill="none"/>
+      <path d="M${cx + 2.2} ${cy - 8.2} C${cx + 4} ${cy - 7.8} ${cx + 5.6} ${cy - 6.6} ${cx + 6.4} ${cy - 5}" stroke="#fff" stroke-opacity=".3" stroke-width=".7" fill="none" stroke-linecap="round"/>
+      <circle cx="${cx + 4.6}" cy="${cy - 6.4}" r="1.1" fill="#fff" opacity=".9"/>`;
+  }
+  if (hw === 'cinta') wear = `<path d="M${cx - 6.6} ${cy - 3.6} C${cx - 2} ${cy - 6} ${cx + 3.4} ${cy - 5.8} ${cx + 6.8} ${cy - 3.6} L${cx + 6.8} ${cy - 1} C${cx + 3.4} ${cy - 3.2} ${cx - 2} ${cy - 3.4} ${cx - 6.6} ${cy - 1} Z" fill="${b.grad([[0, shade(L.accent, 0.2)], [1, shade(L.accent, -0.25)]], cx, cy - 6, cx, cy - 1)}"/><path d="M${cx - 5} ${cy - 3.4} C${cx - 1} ${cy - 5} ${cx + 3} ${cy - 4.8} ${cx + 5.6} ${cy - 3.4}" stroke="#fff" stroke-opacity=".3" stroke-width=".5" fill="none"/>`;
+  const helmet = helmetColor ? (() => {
+    const hg = b.grad([[0, shade(helmetColor, 0.32)], [0.5, helmetColor], [1, shade(helmetColor, -0.38)]], cx + 3, cy - 11, cx - 5, cy + 5);
+    const vg = b.grad([[0, '#6E8196'], [0.5, '#1B2128'], [1, '#050607']], cx + 1, cy - 4, cx + 9, cy + 2);
+    return `<path d="M${cx - 7.6} ${cy + 3.4} C${cx - 9.2} ${cy - 8} ${cx - 1} ${cy - 12.2} ${cx + 5} ${cy - 9.6} C${cx + 9} ${cy - 7.8} ${cx + 9.8} ${cy - 2} ${cx + 9.2} ${cy + 2} L${cx + 7.4} ${cy + 5.2} C${cx + 3} ${cy + 6.2} ${cx - 3.2} ${cy + 6.2} ${cx - 7.6} ${cy + 3.4} Z" fill="${hg}"/>
+      <path d="M${cx + 1.6} ${cy - 4} C${cx + 6.4} ${cy - 5} ${cx + 9.6} ${cy - 2.8} ${cx + 9.4} ${cy + 0.8} C${cx + 6.4} ${cy + 1.2} ${cx + 3.2} ${cy + 0.8} ${cx + 1.6} ${cy - 0.6} Z" fill="${vg}"/>
+      <path d="M${cx + 3} ${cy - 3} L${cx + 6} ${cy - 3.4}" stroke="#fff" stroke-opacity=".55" stroke-width=".8" stroke-linecap="round"/>
+      <path d="M${cx - 4.4} ${cy - 8} C${cx} ${cy - 10.6} ${cx + 4.8} ${cy - 9.6} ${cx + 6} ${cy - 7.6}" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      <path d="M${cx - 6.6} ${cy + 3.6} C${cx - 2} ${cy + 5.6} ${cx + 3} ${cy + 5.6} ${cx + 7.6} ${cy + 4.4}" stroke="#000" stroke-opacity=".3" stroke-width=".9" fill="none"/>
+      <path d="M${cx - 5} ${cy - 1} L${cx - 1} ${cy - 5.6}" stroke="${L.accent}" stroke-width="1.2" stroke-opacity=".9" stroke-linecap="round"/>`;
+  })() : '';
   const face = helmetColor ? '' : `
-    <path d="M${cx + 1.5} ${cy - 2.6} q2.2 -0.9 4.2 0.2" stroke="${shade(hc, -0.1)}" stroke-width=".9" stroke-linecap="round" fill="none"/>
-    ${L.glasses ? '' : `<ellipse cx="${cx + 3.6}" cy="${cy - 0.2}" rx=".85" ry=".95" fill="#1A1210"/><circle cx="${cx + 3.9}" cy="${cy - 0.5}" r=".28" fill="#fff"/>`}
-    <path d="M${cx + 6.2} ${cy + 0.6} q1.7 1.8 0.5 3.2 q-0.7 0.4 -1.6 0.2" fill="${skin}" stroke="${dk}" stroke-width=".35"/>
-    <path d="M${cx + 2.6} ${cy + 5.2} q1.8 0.5 3.4 -0.2" stroke="#7A3B33" stroke-width=".7" stroke-linecap="round" fill="none"/>`;
+    <path d="M${cx + 1.2} ${cy - 3.4} q2.8 -1.2 5.2 0.4" stroke="${shade(hc, -0.15)}" stroke-width="1.15" stroke-linecap="round" fill="none"/>
+    ${L.glasses ? '' : `<path d="M${cx + 2.2} ${cy - 0.6} q1.6 -1 3.2 0 q-1.6 1.3 -3.2 0 Z" fill="#F4F1EC"/><circle cx="${cx + 4}" cy="${cy - 0.5}" r="0.85" fill="#3B2A20"/><circle cx="${cx + 4}" cy="${cy - 0.5}" r=".42" fill="#050403"/><circle cx="${cx + 4.3}" cy="${cy - 0.8}" r=".25" fill="#fff"/><path d="M${cx + 2} ${cy - 0.9} q2 -1.3 3.8 -0.1" stroke="#3A2318" stroke-width=".55" fill="none" stroke-linecap="round"/>`}
+    <path d="M${cx + 6.8} ${cy + 0.4} C${cx + 8.4} ${cy + 1.8} ${cx + 8.2} ${cy + 3.2} ${cx + 6.9} ${cy + 3.5} C${cx + 6.5} ${cy + 3.6} ${cx + 5.8} ${cy + 3.6} ${cx + 5.5} ${cy + 3.4}" fill="${shade(skin, 0.04)}" stroke="${dk}" stroke-width=".35" stroke-linejoin="round"/>
+    <path d="M${cx + 6.2} ${cy + 3.3} q0.5 0.4 1.1 0.1" stroke="${shade(skin, -0.45)}" stroke-width=".4" fill="none" stroke-linecap="round"/>
+    <path d="M${cx + 3.2} ${cy + 5.2} C${cx + 4.4} ${cy + 4.9} ${cx + 5.6} ${cy + 5} ${cx + 6.2} ${cy + 5.4} C${cx + 5.4} ${cy + 6.2} ${cx + 4} ${cy + 6.3} ${cx + 3.2} ${cy + 5.2} Z" fill="#B8645A"/>
+    <path d="M${cx + 3} ${cy + 5.1} C${cx + 4.4} ${cy + 4.7} ${cx + 5.6} ${cy + 4.8} ${cx + 6.3} ${cy + 5.3}" stroke="#7A332E" stroke-width=".45" fill="none" stroke-linecap="round"/>
+    <ellipse cx="${cx + 3.6}" cy="${cy + 2.8}" rx="2" ry="1.2" fill="#E27A6A" opacity=".18"/>
+    <path d="M${cx + 7.1} ${cy + 6.6} C${cx + 5.4} ${cy + 8.2} ${cx + 2.6} ${cy + 8} ${cx + 0.6} ${cy + 6.8}" stroke="#000" stroke-opacity=".12" stroke-width=".8" fill="none"/>`;
   return `
     ${hairBack}
-    <rect x="${cx - 2.6}" y="${cy + 4}" width="5.4" height="7" rx="2" fill="${dk}"/>
-    <path d="M${cx - 6.2} ${cy - 1} C${cx - 6.4} ${cy - 6.4} ${cx - 1.6} ${cy - 8} ${cx + 2.4} ${cy - 7.4} C${cx + 6.4} ${cy - 6.8} ${cx + 7} ${cy - 2.4} ${cx + 6.8} ${cy + 0.4} C${cx + 7.6} ${cy + 1.2} ${cx + 7.4} ${cy + 3} ${cx + 6.4} ${cy + 3.4} C${cx + 6.2} ${cy + 6.2} ${cx + 3.6} ${cy + 7.6} ${cx + 0.4} ${cy + 7.2} C${cx - 3.8} ${cy + 6.6} ${cx - 6} ${cy + 3} ${cx - 6.2} ${cy - 1} Z" fill="${skin}"/>
-    <path d="M${cx - 6.2} ${cy - 1} C${cx - 6} ${cy + 3} ${cx - 3.8} ${cy + 6.6} ${cx + 0.4} ${cy + 7.2} C${cx - 2} ${cy + 3} ${cx - 3} ${cy + 0} ${cx - 3.4} ${cy - 3} Z" fill="#000" opacity=".12"/>
-    <ellipse cx="${cx - 1.8}" cy="${cy + 1.2}" rx="1.3" ry="1.9" fill="${dk}"/>
+    <path d="M${cx - 3} ${cy + 5} L${cx - 2.6} ${cy + 12.4} L${cx + 3.6} ${cy + 12.4} L${cx + 3.2} ${cy + 5.4} Z" fill="${b.grad([[0, shade(skin, -0.12)], [1, shade(skin, -0.4)]], cx, cy + 5, cx, cy + 12)}"/>
+    <path d="M${cx - 6.4} ${cy - 1} C${cx - 6.6} ${cy - 6.8} ${cx - 1.6} ${cy - 8.4} ${cx + 2.6} ${cy - 7.8} C${cx + 6.8} ${cy - 7.2} ${cx + 7.4} ${cy - 2.6} ${cx + 7.2} ${cy + 0.2} C${cx + 8.2} ${cy + 1.2} ${cx + 7.8} ${cy + 3.2} ${cx + 6.8} ${cy + 3.6} C${cx + 6.6} ${cy + 6.6} ${cx + 3.8} ${cy + 8} ${cx + 0.4} ${cy + 7.6} C${cx - 4} ${cy + 7} ${cx - 6.2} ${cy + 3.2} ${cx - 6.4} ${cy - 1} Z" fill="${skinG}"/>
+    <path d="M${cx - 6.4} ${cy - 1} C${cx - 6.2} ${cy + 3.2} ${cx - 4} ${cy + 7} ${cx + 0.4} ${cy + 7.6} C${cx - 2.2} ${cy + 3.4} ${cx - 3.2} ${cy} ${cx - 3.6} ${cy - 3.4} Z" fill="#000" opacity=".1"/>
+    <path d="M${cx - 2} ${cy - 0.6} C${cx - 3.4} ${cy - 0.6} ${cx - 3.8} ${cy + 1.4} ${cx - 3} ${cy + 3} C${cx - 2.2} ${cy + 4} ${cx - 0.8} ${cy + 3.6} ${cx - 0.4} ${cy + 2} C${cx - 0.2} ${cy + 0.4} ${cx - 0.8} ${cy - 0.6} ${cx - 2} ${cy - 0.6} Z" fill="${shade(skin, -0.06)}" stroke="${dk}" stroke-width=".35"/><path d="M${cx - 2.2} ${cy + 0.4} C${cx - 1.6} ${cy + 0.6} ${cx - 1.4} ${cy + 1.6} ${cx - 1.9} ${cy + 2.4}" stroke="${dk}" stroke-width=".4" fill="none"/>
     ${face}${beardSvg}${hairTop}${glasses}${wear}${helmet}`;
 }
-export { head as _head };
 
-const SHORTS = '#171B23';
-const wrap = (vb: string, w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}">${body}</svg>`;
+const wrapBody = (b: B, ...parts: string[]) => parts.join('');
 
 // ---------- corredor ----------
 export function runnerSvg(L: Look): string {
-  const skin = L.skin, dk = shade(skin, -0.22), sh = L.shirt, shDk = shade(sh, -0.18), acc = L.accent;
-  const fwd = { hip: [32, 50], knee: [44.5, 59.5], ankle: [40, 76.5], foot: 8 };
-  const bck = { hip: [30, 50], knee: [26.5, 65], ankle: [14, 72], foot: 96 };
-  const p = L.pose === 1;
-  const near = p ? bck : fwd, far = p ? fwd : bck;
-  const armF = { s: [37.5, 29], e: [44, 37.5], h: [50.5, 32] }, armB = { s: [34, 29], e: [27.5, 37.5], h: [21.5, 43.5] };
+  const b = new B(uid(L, 'r'));
+  const skin = L.skin, sh = L.shirt, acc = L.accent;
+  const fwd = { hip: [32, 50.5], knee: [44.6, 59.6], ankle: [40, 76.4], foot: 6 };
+  const bck = { hip: [30, 50.5], knee: [26.4, 65.2], ankle: [14.2, 72], foot: 98 };
+  const p = L.pose === 1; const near = p ? bck : fwd, far = p ? fwd : bck;
+  const armF = { s: [37.8, 29.4], e: [44.4, 37.8], h: [50.8, 32.2] }, armB = { s: [34, 29.4], e: [27.4, 37.8], h: [21.4, 43.6] };
   const nearArm = p ? armB : armF, farArm = p ? armF : armB;
-  const shoe = (a: number[], ang: number, dark: boolean) => `<g transform="translate(${a[0]} ${a[1]}) rotate(${ang}) scale(.84)">
-    <path d="M-2.2 -2.2 C-1.4 -5.6 4 -6.8 8.4 -3.6 L13.6 0.2 C14.8 1.2 14.4 3.2 12.8 3.2 L-2.2 3.2 Z" fill="${dark ? shade(acc, -0.3) : acc}"/>
-    <path d="M-2.2 3.2 L12.8 3.2 C14.4 3.2 15 2 14.4 1 L-2.2 1.2 Z" fill="#000" opacity=".12"/>
-    <path d="M2 -2.6 L6.6 -0.4 M4 -4 L8.4 -1.8" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".85"/>
-    <path d="M0.4 0.4 C4 -0.8 8 0.2 11.6 2.2" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".9"/>
-    <rect x="-2.6" y="3" width="17.6" height="2.2" rx="1.1" fill="${dark ? '#D5D8DC' : '#fff'}"/>
-    <rect x="-2.6" y="4.2" width="17.6" height="1" rx=".5" fill="#000" opacity=".18"/></g>`;
+  const shoe = (a: P, ang: number, dark: boolean) => {
+    const up = b.grad([[0, dark ? shade(acc, -0.1) : shade(acc, 0.22)], [1, dark ? shade(acc, -0.5) : shade(acc, -0.28)]], 0, -6, 0, 3);
+    const mid = b.grad([[0, '#FFFFFF'], [1, dark ? '#A9AEB6' : '#D4D8DE']], 0, 3, 0, 5.6);
+    return `<g transform="translate(${a[0]} ${a[1]}) rotate(${ang}) scale(.88)">
+      <path d="M-2.6 -2.4 C-2 -6.2 3.4 -7.4 8.2 -4 L13.8 0 C15.2 1.2 14.8 3.4 13 3.4 L-2.6 3.4 Z" fill="${up}"/>
+      <path d="M-2.6 -2.4 C-2.2 -4.4 -0.4 -5.6 1.4 -5.8 L1.4 3.4 L-2.6 3.4 Z" fill="#000" opacity=".16"/>
+      <path d="M3 -5.6 C5.6 -6 7.8 -5.2 9.4 -3.8 L6.2 -2.2 Z" fill="#fff" opacity=".25"/>
+      <path d="M0.6 -0.6 C4 -3 8.6 -2.4 12.4 1.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".95"/>
+      <path d="M3 -4 L5.4 -1.6 M5 -4.8 L7.6 -2.4 M7 -4.6 L9.4 -2.8" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".9"/>
+      <rect x="-3.2" y="3" width="18.6" height="2.8" rx="1.4" fill="${mid}"/>
+      <rect x="2.6" y="3.7" width="6" height="1.3" rx=".65" fill="${dark ? shade(acc, -0.2) : acc}" opacity=".85"/>
+      <rect x="-3.2" y="5" width="18.6" height=".8" rx=".4" fill="#000" opacity=".18"/></g>`;
+  };
   const leg = (g: typeof fwd, dark: boolean) => {
-    const sk = dark ? dk : skin;
-    return `${seg(g.hip, g.knee, 8, sk)}${seg(g.knee, g.ankle, 5.4, sk)}
-      ${seg(lerp(g.knee, g.ankle, 0.1), lerp(g.knee, g.ankle, 0.5), 6.4, sk)}
-      ${seg(lerp(g.hip, g.knee, 0.15), lerp(g.hip, g.knee, 0.85), 2, shade(sk, 0.18), 'opacity=".5"')}
-      ${seg(g.hip, lerp(g.hip, g.knee, 0.62), 8.4, dark ? shade(SHORTS, -0.25) : SHORTS)}
-      ${band(g.hip, g.knee, 0.6, 4.4, acc)}
-      ${seg(g.ankle, lerp(g.knee, g.ankle, 0.8), 5.4, '#F2F3F5')}
+    const sk = dark ? shade(skin, -0.2) : skin, shorts = dark ? shade(SHORTS, 0.05) : shade(SHORTS, 0.1);
+    const mid = lerp(g.knee, g.ankle, 0.34), sockS = lerp(g.knee, g.ankle, 0.72);
+    return `${b.taper(g.hip, g.knee, 4.9, 3.6, sk)}${b.taper(g.knee, mid, 3.4, 3.5, sk)}${b.taper(mid, g.ankle, 3.5, 2.1, sk)}
+      <ellipse cx="${f2(g.knee[0] + 0.8)}" cy="${f2(g.knee[1] - 0.6)}" rx="1.5" ry="1.9" fill="#fff" opacity="${dark ? 0.06 : 0.12}"/>
+      ${line(lerp(g.hip, g.knee, 0.2), lerp(g.hip, g.knee, 0.8), 1.5, '#fff', dark ? 0.05 : 0.13)}
+      ${b.taper(g.hip, lerp(g.hip, g.knee, 0.66), 5.7, 5.1, shorts, 0.22, 0.34)}
+      ${band(g.hip, g.knee, 0.62, 5.1, shade(shorts, -0.35), 1)}${band(g.hip, g.knee, 0.5, 5.2, acc, 1.1)}
+      ${b.taper(sockS, g.ankle, 2.7, 2.5, '#F6F7F9', 0.0, 0.2)}${band(g.knee, g.ankle, 0.7, 2.8, acc, 1)}
       ${shoe(g.ankle, g.foot, dark)}`;
   };
-  const arm = (a: typeof armF, dark: boolean) => {
-    const sk = dark ? dk : skin, sl = dark ? shDk : sh;
-    return `${seg(a.s, a.e, 5, sk)}${seg(a.e, a.h, 4, sk)}${seg(a.s, lerp(a.s, a.e, 0.55), 6.2, sl)}<circle cx="${a.h[0]}" cy="${a.h[1]}" r="2.1" fill="${sk}"/>`;
+  const arm = (a: { s: P; e: P; h: P }, dark: boolean) => {
+    const sk = dark ? shade(skin, -0.2) : skin, sl = dark ? shade(sh, -0.22) : sh;
+    const slE = lerp(a.s, a.e, 0.56);
+    return `${b.taper(a.s, a.e, 3.0, 2.4, sk)}${b.taper(a.e, a.h, 2.4, 1.7, sk)}
+      ${line(lerp(a.s, a.e, 0.62), lerp(a.s, a.e, 0.9), 1, '#fff', dark ? 0.04 : 0.14)}
+      ${b.taper(a.s, slE, 3.8, 3.4, sl, 0.2, 0.28)}${band(a.s, a.e, 0.56, 3.5, shade(sl, -0.3), 0.9)}
+      <circle cx="${a.h[0]}" cy="${a.h[1]}" r="2.1" fill="${b.rad([[0, shade(sk, 0.15)], [1, shade(sk, -0.2)]], a.h[0] + 0.6, a.h[1] - 0.6, 2.6)}"/>
+      <path d="M${a.h[0] + 0.4} ${a.h[1] - 1.8} q1.4 -0.2 1.7 0.8" stroke="${shade(sk, -0.35)}" stroke-width=".4" fill="none"/>`;
   };
-  const band2 = L.tier != null ? band(nearArm.s, nearArm.e, 0.78, 2.6, METAL[Math.max(0, Math.min(6, L.tier))]) : '';
-  const watch = `${seg(lerp(nearArm.e, nearArm.h, 0.72), lerp(nearArm.e, nearArm.h, 0.86), 4.1, '#181B20')}${seg(lerp(nearArm.e, nearArm.h, 0.76), lerp(nearArm.e, nearArm.h, 0.82), 2.6, '#7FD3FF')}`;
-  return wrap('0 0 64 92', 64, 92, `
-    <ellipse cx="29" cy="85.4" rx="19" ry="2.4" fill="#000" opacity=".4"/>
+  const metal = L.tier != null ? METAL[Math.max(0, Math.min(6, L.tier))] : null;
+  const wrist = lerp(nearArm.e, nearArm.h, 0.78);
+  const torsoG = b.grad([[0, shade(sh, -0.3)], [0.45, sh], [1, shade(sh, 0.12)]], 27, 40, 43.6, 36);
+  const streak = [28, 40, 52].map((y, i) => `<line x1="${2 + i * 3}" y1="${y + i * 4}" x2="${12 + i * 2}" y2="${y + i * 4}" stroke="#fff" stroke-opacity=".12" stroke-width="1" stroke-linecap="round"/>`).join('');
+  const shadow = b.rad([[0, '#000', 0.55], [1, '#000', 0]], 29, 86, 22);
+  return wrap(b, '0 0 64 92', 64, 92, `
+    <ellipse cx="29" cy="85.6" rx="22" ry="3" fill="${shadow}"/>${L.pose != null ? streak : ''}
     ${leg(far, true)}${arm(farArm, true)}
-    <path d="M29.6 25.4 C35.4 23.2 42.4 25.2 43.2 31 C43.8 37.4 40.8 43.4 38.8 50.8 L27.4 51.4 C26.6 43.4 27 32.4 29.6 25.4 Z" fill="${sh}"/>
-    <path d="M29.6 25.4 C27 32.4 26.6 43.4 27.4 51.4 L31.6 51.2 C30.6 42 31.4 33 34 26.6 Z" fill="#000" opacity=".13"/>
-    <path d="M35 31 C38.6 33 41 32.8 43 31.6" stroke="#000" stroke-opacity=".1" stroke-width="1.4" fill="none"/>
-    <path d="M41.4 30.4 C42 37 40.2 43.4 38.4 50.4" stroke="${acc}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    <path d="M27.6 49.6 L38.8 49 L39.4 52.6 L27.6 53.2 Z" fill="${SHORTS}"/>
-    <path d="M27.6 49.6 L38.8 49 L38.9 50.2 L27.6 50.8 Z" fill="${acc}"/>
-    ${head(L, 36.5, 14)}
+    <path d="M29.4 25.2 C35.4 22.8 42.8 25 43.6 31 C44.2 37.6 41.2 43.6 39.2 51.2 L27.2 51.8 C26.4 43.6 26.8 32.4 29.4 25.2 Z" fill="${torsoG}"/>
+    <path d="M29.4 25.2 C26.8 32.4 26.4 43.6 27.2 51.8 L30.6 51.6 C29.8 42.4 30.6 33 33.2 26.4 Z" fill="#000" opacity=".14"/>
+    <path d="M36 32 C38.8 34.2 41.6 34 43.6 32.4" stroke="#000" stroke-opacity=".13" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M30.6 38 C34 39.6 37 39.2 39.6 38" stroke="#000" stroke-opacity=".11" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M29.8 44.8 C33 46.2 36.4 46 38.8 45" stroke="#000" stroke-opacity=".09" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path d="M41.8 30.8 C42.4 37.6 40.6 43.6 38.8 50.8" stroke="${acc}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path d="M33.4 24.4 C35.6 27.4 39 27.4 40.6 24.8" stroke="${shade(sh, -0.4)}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path d="M36.6 33.6 l2.2 -1.2 l1.1 1.8 l-2.2 1.2 Z" fill="${acc}" opacity=".95"/>
+    <path d="M27 49.4 L39.6 48.6 L40.2 53.2 L27 53.8 Z" fill="${b.grad([[0, shade(SHORTS, 0.2)], [1, SHORTS]], 27, 49, 27, 54)}"/>
+    <path d="M27 49.4 L39.6 48.6 L39.7 50.2 L27 51 Z" fill="${acc}"/><path d="M33 50.4 q1.6 1.8 0.6 3.4" stroke="#fff" stroke-opacity=".8" stroke-width=".4" fill="none"/>
+    ${head(b, L, 36.6, 14)}
     ${leg(near, false)}
-    ${arm(nearArm, false)}${band2}${watch}
+    ${arm(nearArm, false)}${metal ? band(nearArm.s, nearArm.e, 0.74, 3, metal, 1.8) : ''}
+    <rect x="${f2(wrist[0] - 2.4)}" y="${f2(wrist[1] - 1.9)}" width="4.8" height="3.8" rx="1.2" fill="#14171B" transform="rotate(${Math.round((Math.atan2(nearArm.h[1] - nearArm.e[1], nearArm.h[0] - nearArm.e[0]) * 180) / Math.PI)} ${f2(wrist[0])} ${f2(wrist[1])})"/>
+    <circle cx="${f2(wrist[0])}" cy="${f2(wrist[1])}" r="1.1" fill="#7FD3FF"/><circle cx="${f2(wrist[0] - 0.3)}" cy="${f2(wrist[1] - 0.3)}" r=".35" fill="#fff"/>
   `);
 }
 
 // ---------- ciclista ----------
 export function bikeSvg(L: Look): string {
-  const skin = L.skin, dk = shade(skin, -0.22), sh = L.shirt, acc = L.accent, fr = acc;
-  const ang = (L.wheel || 0);
+  const b = new B(uid(L, 'b'));
+  const skin = L.skin, sh = L.shirt, acc = L.accent, ang = L.wheel || 0;
+  const frameG = (x1: number, y1: number, x2: number, y2: number) => b.grad([[0, shade(acc, 0.3)], [0.5, acc], [1, shade(acc, -0.4)]], x1, y1, x2, y2);
   const wheel = (cx: number, cy: number) => {
-    let sp = ''; for (let i = 0; i < 12; i++) { const a = ((i * 30 + ang) * Math.PI) / 180; sp += `<line x1="${cx}" y1="${cy}" x2="${(cx + 13 * Math.cos(a)).toFixed(2)}" y2="${(cy + 13 * Math.sin(a)).toFixed(2)}" stroke="#AEB4BB" stroke-width=".45"/>`; }
-    return `<circle cx="${cx}" cy="${cy}" r="14.6" fill="none" stroke="#15181C" stroke-width="2.6"/><circle cx="${cx}" cy="${cy}" r="13.2" fill="none" stroke="#9097A0" stroke-width=".9"/>${sp}<circle cx="${cx}" cy="${cy}" r="1.8" fill="#C8CDD3"/>`;
+    let sp = ''; for (let i = 0; i < 18; i++) { const a = ((i * 20 + ang) * Math.PI) / 180; sp += `<line x1="${cx}" y1="${cy}" x2="${f2(cx + 13.2 * Math.cos(a))}" y2="${f2(cy + 13.2 * Math.sin(a))}" stroke="#B9BFC7" stroke-width=".32" stroke-opacity=".85"/>`; }
+    let tread = ''; for (let i = 0; i < 28; i++) { const a = ((i * 12.857 + ang) * Math.PI) / 180; tread += `<circle cx="${f2(cx + 15.6 * Math.cos(a))}" cy="${f2(cy + 15.6 * Math.sin(a))}" r=".35" fill="#2E3238"/>`; }
+    return `<circle cx="${cx}" cy="${cy}" r="15.6" fill="none" stroke="#0E1013" stroke-width="3"/>${tread}<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="#C9CED6" stroke-width="1.1"/><circle cx="${cx}" cy="${cy}" r="13.6" fill="none" stroke="#6C737C" stroke-width=".4"/>${sp}<circle cx="${cx}" cy="${cy}" r="2.2" fill="#D6DADF"/><circle cx="${cx}" cy="${cy}" r="1" fill="#555B63"/>`;
   };
-  const W1 = [20, 55], W2 = [72, 55], BB = [43, 55], ST = [37, 36], HT = [63, 35], HD = [62, 30];
-  const p = L.pose === 1;
-  const crankA = p ? [46.5, 60.5] : [39.5, 49.5], crankB = p ? [39.5, 49.5] : [46.5, 60.5];
-  const hip = [38, 33.5], sho = [55, 22.5], hand = [64.5, 30.5], elbow = [60.5, 27.5];
-  const legF = (pedal: number[], dark: boolean) => {
-    const knee = [pedal[1] > 55 ? 52.5 : 49.5, pedal[1] > 55 ? 43.5 : 39]; const c = dark ? dk : skin;
-    return `${seg(hip, knee, 7.4, c)}${seg(knee, pedal, 5, c)}${seg(hip, lerp(hip, knee, 0.62), 8.2, dark ? '#0C0F14' : '#171B23')}${band(hip, knee, 0.6, 4.4, acc)}${seg(lerp(knee, pedal, 0.62), pedal, 5.2, '#F2F3F5')}<path d="M${pedal[0] - 3} ${pedal[1] - 1.4} h8 c1 0 1.6 .8 1.2 1.8 h-9.2 Z" fill="${dark ? shade(acc, -0.3) : acc}"/><rect x="${pedal[0] - 3.4}" y="${pedal[1] + 0.2}" width="9.4" height="1.6" rx=".8" fill="#fff"/>`;
+  const W1 = [20, 55.5], W2 = [73, 55.5], BB = [43.5, 55.5], ST = [37.4, 36.4], HT = [63.4, 35.6], HD = [62.4, 30.4];
+  const p = L.pose === 1; const cA = p ? [47, 61] : [40, 50], cB = p ? [40, 50] : [47, 61];
+  const hip = [38.2, 34], sho = [55.6, 23.6], hand = [65, 31], elbow = [61.4, 28];
+  const bibs = '#14171D';
+  const legF = (pedal: P, dark: boolean) => {
+    const up = pedal[1] < 55; const knee: P = up ? [49.4, 39.6] : [52.6, 44]; const sk = dark ? shade(skin, -0.2) : skin;
+    return `${b.taper(hip, knee, 5.2, 3.7, sk)}${b.taper(knee, pedal, 3.5, 2.2, sk)}
+      ${b.taper(hip, lerp(hip, knee, 0.62), 6, 5.4, dark ? shade(bibs, 0.04) : shade(bibs, 0.1), 0.22, 0.3)}${band(hip, knee, 0.5, 5.4, acc, 1.2)}
+      ${b.taper(lerp(knee, pedal, 0.72), pedal, 2.6, 2.4, '#F6F7F9', 0, 0.2)}
+      <path d="M${pedal[0] - 3.4} ${pedal[1] - 1.8} h8.4 c1.4 0 2 1 1.6 2.2 h-10 Z" fill="${dark ? shade(acc, -0.35) : acc}"/><path d="M${pedal[0] - 3.4} ${pedal[1] - 0.8} h10" stroke="#fff" stroke-width=".7" stroke-opacity=".8"/><rect x="${pedal[0] - 3.8}" y="${pedal[1] + 0.2}" width="10.4" height="1.8" rx=".9" fill="#1A1D22"/>`;
   };
-  return wrap('0 0 94 72', 94, 72, `
-    <ellipse cx="46" cy="70" rx="38" ry="2.4" fill="#000" opacity=".4"/>
+  const jerseyG = b.grad([[0, shade(sh, -0.3)], [0.5, sh], [1, shade(sh, 0.1)]], 37, 30, 58, 24);
+  const metal = L.tier != null ? METAL[Math.max(0, Math.min(6, L.tier))] : null;
+  const shadow = b.rad([[0, '#000', 0.55], [1, '#000', 0]], 47, 71, 42);
+  return wrap(b, '0 0 94 74', 94, 74, `
+    <ellipse cx="47" cy="71" rx="42" ry="3" fill="${shadow}"/>
     ${wheel(W1[0], W1[1])}${wheel(W2[0], W2[1])}
-    ${seg(W1, BB, 2.2, fr)}${seg(W1, ST, 2.2, fr)}${seg(BB, ST, 2.6, fr)}${seg(ST, HT, 2.6, fr)}${seg(BB, HT, 3.2, fr)}${seg(HT, W2, 2.2, '#2A2E35')}${seg(HT, HD, 2.4, '#2A2E35')}
-    ${seg(HD, [67.5, 30], 2.2, '#2A2E35')}${seg([34, 34.4], [40.5, 34.4], 2.6, '#15181C')}${seg(ST, [34, 34.4], 1.8, '#9097A0')}
-    <circle cx="${BB[0]}" cy="${BB[1]}" r="4" fill="none" stroke="#8A9099" stroke-width="1"/>
-    ${seg(BB, crankB, 1.6, '#8A9099')}${legF(crankB, true)}
-    <path d="M37 30 C38 28.4 40.4 28 43 29 L50 23 C53 21 57 21 58.6 23.6 L57 26.6 L50.4 27.4 L45 32.6 C42.4 35 39 35.6 37 34 Z" fill="${sh}"/>
-    <path d="M37 30 C38 28.4 40.4 28 43 29 L45 32.6 C42.4 35 39 35.6 37 34 Z" fill="#171B23"/>
-    ${seg(sho, elbow, 4.4, skin)}${seg(elbow, hand, 3.6, skin)}${seg(sho, lerp(sho, elbow, 0.6), 5.4, sh)}<circle cx="${hand[0]}" cy="${hand[1]}" r="2.1" fill="#171B23"/>
-    ${L.tier != null ? band(sho, elbow, 0.8, 2.6, METAL[Math.max(0, Math.min(6, L.tier))]) : ''}
-    ${head({ ...L, head: 'nada' }, 62.5, 11, L.helmet || acc)}
-    ${seg(BB, crankA, 1.6, '#8A9099')}${legF(crankA, false)}
+    ${line(W1, BB, 2.1, frameG(20, 55, 43, 56) as any)}${line(W1, ST, 2.1, '#000', 0)}
+    <g stroke-linecap="round" fill="none">
+      <path d="M${W1[0]} ${W1[1]} L${BB[0]} ${BB[1]}" stroke="${frameG(20, 54, 44, 57)}" stroke-width="2.2"/><path d="M${W1[0]} ${W1[1]} L${ST[0]} ${ST[1]}" stroke="${frameG(20, 56, 38, 36)}" stroke-width="2.2"/>
+      <path d="M${BB[0]} ${BB[1]} L${ST[0]} ${ST[1]}" stroke="${frameG(44, 56, 37, 36)}" stroke-width="2.7"/><path d="M${ST[0]} ${ST[1]} L${HT[0]} ${HT[1]}" stroke="${frameG(37, 36, 63, 35)}" stroke-width="2.5"/>
+      <path d="M${BB[0]} ${BB[1]} L${HT[0]} ${HT[1]}" stroke="${frameG(43, 56, 63, 35)}" stroke-width="3.4"/><path d="M${HT[0]} ${HT[1]} L${W2[0]} ${W2[1]}" stroke="#2A2E35" stroke-width="2.2"/><path d="M${HT[0]} ${HT[1]} L${HD[0]} ${HD[1]}" stroke="#2A2E35" stroke-width="2.6"/>
+      <path d="M${HD[0]} ${HD[1]} L67.6 30.8 C69 31.2 69.6 32.8 68.6 34" stroke="#15181C" stroke-width="2.2"/>
+      <path d="M${ST[0]} ${ST[1]} L34 34.8" stroke="#9AA1AA" stroke-width="1.6"/><path d="M31.4 34 H40.6" stroke="#15181C" stroke-width="2.8"/>
+    </g>
+    <path d="M44.6 41 h4.4 v1.6 h-4.4 Z" fill="${shade(acc, 0.3)}" opacity=".0"/>
+    <rect x="47" y="45" width="2.6" height="7.4" rx="1.2" fill="#F2F4F6" transform="rotate(32 48 48)"/><rect x="47" y="45" width="2.6" height="2" rx="1" fill="${acc}" transform="rotate(32 48 48)"/>
+    <circle cx="${BB[0]}" cy="${BB[1]}" r="4.2" fill="none" stroke="#B2B8C0" stroke-width="1.1"/><circle cx="${BB[0]}" cy="${BB[1]}" r="2.8" fill="none" stroke="#6C737C" stroke-width=".5"/>
+    <path d="M${W1[0]} ${W1[1] - 1.5} L${BB[0]} ${BB[1] - 4.2}" stroke="#4C5159" stroke-width=".6"/><path d="M${W1[0]} ${W1[1] + 1.5} L${BB[0]} ${BB[1] + 4.2}" stroke="#4C5159" stroke-width=".6"/>
+    ${line(BB, cB, 1.8, '#A4ABB4')}${legF(cB, true)}
+    <path d="M36.6 30.4 C37.4 28 40.4 27.4 43 28.6 L50.2 22.6 C53.4 20.4 57.6 20.8 59.4 23.6 L57.6 27 L51 27.8 L45.4 33.4 C42.6 35.8 38.8 36.2 36.6 34.2 Z" fill="${jerseyG}"/>
+    <path d="M44 29 C47 26.6 50 24.6 53 23" stroke="#000" stroke-opacity=".12" stroke-width="1.2" fill="none"/><path d="M40 31.4 C43 31.6 46 30.6 48.4 28.6" stroke="#000" stroke-opacity=".1" stroke-width="1" fill="none"/>
+    <path d="M52 23.4 C54.4 22.4 56.6 23 57.6 24.6" stroke="${acc}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M45 28.6 C47.6 31 47 34 45 35" stroke="${acc}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M36.6 30.4 C37.4 28.6 40 27.8 42.6 28.6 C44.2 29.6 45.4 31.2 45.4 33.4 C42.6 35.8 38.8 36.2 36.6 34.2 Z" fill="${bibs}"/>
+    ${b.taper(sho, elbow, 2.9, 2.4, skin)}${b.taper(elbow, hand, 2.3, 1.7, skin)}${b.taper(sho, lerp(sho, elbow, 0.58), 3.6, 3.3, sh, 0.2, 0.3)}
+    <ellipse cx="${hand[0]}" cy="${hand[1]}" rx="2.6" ry="2.2" fill="#14171B"/><path d="M${hand[0] - 1} ${hand[1] - 1} h2" stroke="#fff" stroke-opacity=".3" stroke-width=".5"/>
+    ${metal ? band(sho, elbow, 0.74, 3, metal, 1.8) : ''}
+    ${head(b, { ...L, head: 'nada' }, 63, 11.4, L.helmet || acc)}
+    ${line(BB, cA, 1.8, '#A4ABB4')}${legF(cA, false)}
   `);
 }
 
 // ---------- motorista ----------
 export function motoSvg(L: Look): string {
-  const skin = L.skin, sh = L.shirt, shDk = shade(sh, -0.2), body = L.motoColor || '#0A0A0A', hel = L.helmet || '#E5192B';
-  const bodyDk = shade(body, body === '#0A0A0A' ? 0.12 : -0.28), bodyLt = shade(body, body === '#0A0A0A' ? 0.28 : 0.28);
-  const ang = L.wheel || 0;
+  const b = new B(uid(L, 'm'));
+  const skin = L.skin, sh = L.shirt, body = L.motoColor || '#0A0A0A', hel = L.helmet || '#E5192B', ang = L.wheel || 0;
+  const dkBody = body === '#0A0A0A';
+  const bodyG = b.grad([[0, shade(body, dkBody ? 0.38 : 0.3)], [0.5, body], [1, shade(body, dkBody ? 0.0 : -0.4)]], 70, 22, 70, 42);
   const wheel = (cx: number, cy: number) => {
-    let sp = ''; for (let i = 0; i < 5; i++) { const a = ((i * 72 + ang) * Math.PI) / 180; sp += `<line x1="${cx}" y1="${cy}" x2="${(cx + 10.6 * Math.cos(a)).toFixed(2)}" y2="${(cy + 10.6 * Math.sin(a)).toFixed(2)}" stroke="#8F959C" stroke-width="2.2" stroke-linecap="round"/>`; }
-    return `<circle cx="${cx}" cy="${cy}" r="15" fill="#101214"/><circle cx="${cx}" cy="${cy}" r="11.6" fill="none" stroke="#9AA0A8" stroke-width="1.4"/>${sp}<circle cx="${cx}" cy="${cy}" r="7.6" fill="none" stroke="#C9CED4" stroke-width=".8" stroke-opacity=".8"/><circle cx="${cx}" cy="${cy}" r="2.4" fill="#C9CED4"/>`;
+    let sp = ''; for (let i = 0; i < 5; i++) { const a = ((i * 72 + ang) * Math.PI) / 180, a2 = a + 0.28; sp += `<path d="M${cx} ${cy} L${f2(cx + 11 * Math.cos(a))} ${f2(cy + 11 * Math.sin(a))} L${f2(cx + 11 * Math.cos(a2))} ${f2(cy + 11 * Math.sin(a2))} Z" fill="#9BA2AA"/>`; }
+    return `<circle cx="${cx}" cy="${cy}" r="15.4" fill="#0D0F11"/><circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="#24272B" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="11.8" fill="#16181B"/><circle cx="${cx}" cy="${cy}" r="11.4" fill="none" stroke="#C3C9D0" stroke-width="1.3"/>${sp}<circle cx="${cx}" cy="${cy}" r="8.4" fill="none" stroke="#7E858D" stroke-width="1.4"/><circle cx="${cx}" cy="${cy}" r="8.4" fill="none" stroke="#D3D8DE" stroke-width=".4"/><circle cx="${cx}" cy="${cy}" r="2.6" fill="#D3D8DE"/><circle cx="${cx}" cy="${cy}" r="1.2" fill="#444A51"/>`;
   };
-  const hip = [44, 31], shoulder = [66, 20], hand = [87, 27], elbow = [78, 25], knee = [62, 37], foot = [53, 52];
-  return wrap('0 0 124 74', 124, 74, `
-    <ellipse cx="60" cy="71" rx="50" ry="2.6" fill="#000" opacity=".45"/>
-    ${wheel(24, 56)}${wheel(98, 56)}
-    <path d="M98 56 L86 29" stroke="#C9CED4" stroke-width="3" stroke-linecap="round"/><path d="M98 56 L87.4 32" stroke="#1A1C1F" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M24 56 L53 53" stroke="#2A2D31" stroke-width="4" stroke-linecap="round"/><path d="M24 56 L53 53" stroke="#8F959C" stroke-width="1" stroke-linecap="round"/>
-    <path d="M52 58 C40 59 24 61 14 62.6" stroke="#9AA0A8" stroke-width="4.2" stroke-linecap="round"/><path d="M52 58 C40 59 24 61 14 62.6" stroke="#000" stroke-opacity=".25" stroke-width="1.2" stroke-linecap="round"/><circle cx="13.2" cy="62.7" r="2.2" fill="#1A1C1F"/>
-    <rect x="46" y="42" width="22" height="16" rx="3" fill="#2B2F34"/>
-    <rect x="49" y="44" width="16" height="3" rx="1" fill="#3A3F45"/><rect x="49" y="49" width="16" height="3" rx="1" fill="#3A3F45"/><circle cx="58" cy="55" r="2.2" fill="#555B62"/>
-    <path d="M66 41 C74 38 80 34 86 30" stroke="#1D2024" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <path d="M24 44 L48 42" stroke="#1D2024" stroke-width="2" stroke-linecap="round"/>
-    <path d="M98 26 L102 27 L103 34 L96 36 Z" fill="${shade(body, -0.15)}" opacity=".0"/>
-    <path d="M96 40 C100 38 106 42 108 49 L100 48 C98 45 96 43 96 40 Z" fill="${body}"/>
-    <path d="M12 31 C16 28 28 28.6 36 30.6 L50 32.4 L48 36 L30 36.6 C22 36.4 16 34.6 12 31 Z" fill="${body}"/>
-    <path d="M12 31 C16 28 28 28.6 36 30.6 L40 31 L30 33 C22 33.4 16 33 12 31 Z" fill="#fff" opacity=".18"/>
-    <path d="M28 30.8 C36 29 46 29.4 56 31.6 L54 35.4 C46 36.6 34 36.2 27 35 Z" fill="#14161A"/>
-    <path d="M54 30 C60 24 76 24.4 86 28 C88.6 29 89 32 87.4 34 C80 37 66 38.2 56 37 Z" fill="${body}"/>
-    <path d="M54 30 C60 24 76 24.4 86 28 C80 27.6 66 28 56 32 Z" fill="#fff" opacity=".22"/>
-    <path d="M56 37 C66 38.2 80 37 87.4 34 L88 36 C80 40 66 40.4 55 39 Z" fill="#000" opacity=".28"/>
-    <ellipse cx="90.6" cy="32" rx="3.2" ry="3.6" fill="#EEF3F7"/><ellipse cx="91.4" cy="32" rx="1.6" ry="2.2" fill="#FFE9A8"/>
-    <path d="M86 26 C88 21 93 21 95 25 L89 27 Z" fill="#9AB6CC" opacity=".6"/>
-    ${seg([81, 27], [89, 27], 2.4, '#15181C')}
-    ${seg(hip, knee, 8, '#1B2029')}${seg(knee, foot, 5.6, '#1B2029')}${seg(knee, foot, 2, '#FFFFFF', 'stroke-opacity=".07"')}
-    <path d="M${foot[0] - 4} ${foot[1] - 2} h9.6 c1.8 0 2.6 1.2 2.4 2.8 h-12.4 Z" fill="#111317"/><rect x="${foot[0] - 4.4}" y="${foot[1] + 0.2}" width="13.6" height="2" rx="1" fill="#2A2E35"/>
-    <path d="M${hip[0] - 4} ${hip[1] + 1} C${hip[0]} ${hip[1] - 5} ${shoulder[0] - 8} ${shoulder[1] + 1} ${shoulder[0] - 4} ${shoulder[1] - 4} C${shoulder[0]} ${shoulder[1] - 7.4} ${shoulder[0] + 7} ${shoulder[1] - 5.6} ${shoulder[0] + 7.6} ${shoulder[1] - 1} C${shoulder[0] + 7} ${shoulder[1] + 4} ${shoulder[0] + 2} ${shoulder[1] + 9} ${hip[0] + 8} ${hip[1] + 5} Z" fill="${sh}"/>
-    <path d="M${hip[0] - 4} ${hip[1] + 1} C${hip[0]} ${hip[1] - 5} ${shoulder[0] - 8} ${shoulder[1] + 1} ${shoulder[0] - 4} ${shoulder[1] - 4} L${shoulder[0] - 4} ${shoulder[1] + 2} C${shoulder[0] - 10} ${shoulder[1] + 6} ${hip[0] + 2} ${hip[1] + 4} ${hip[0] - 4} ${hip[1] + 1} Z" fill="#000" opacity=".16"/>
-    <path d="M${hip[0] + 6} ${hip[1] - 1} C${hip[0] + 14} ${hip[1] - 8} ${shoulder[0] - 2} ${shoulder[1] - 1} ${shoulder[0] + 4} ${shoulder[1] - 3}" stroke="${L.accent}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    ${seg(shoulder, elbow, 5.4, sh)}${seg(elbow, hand, 4.4, sh)}${seg(elbow, hand, 1.4, shDk, 'opacity=".5"')}
-    ${L.tier != null ? band(shoulder, elbow, 0.55, 3.2, METAL[Math.max(0, Math.min(6, L.tier))]) : ''}
-    <circle cx="${hand[0]}" cy="${hand[1]}" r="3" fill="#15181C"/>
-    ${head({ ...L, head: 'nada' }, 74, 12, hel)}
+  const hip = [45, 31.4], shoulder = [66.4, 20.4], hand = [87.6, 27.4], elbow = [77.6, 25.4], knee = [62, 38], foot = [54, 52.6];
+  const jacketG = b.grad([[0, shade(sh, -0.32)], [0.5, sh], [1, shade(sh, 0.12)]], 46, 32, 70, 14);
+  const pants = '#1B212B';
+  const metal = L.tier != null ? METAL[Math.max(0, Math.min(6, L.tier))] : null;
+  const shadow = b.rad([[0, '#000', 0.6], [1, '#000', 0]], 62, 71, 54);
+  return wrap(b, '0 0 124 74', 124, 74, `
+    <ellipse cx="62" cy="71" rx="54" ry="3" fill="${shadow}"/>
+    ${wheel(24, 56)}${wheel(99, 56)}
+    <path d="M99 56 L86.4 29" stroke="#1B1D21" stroke-width="4" stroke-linecap="round"/><path d="M99 56 L87.8 31.6" stroke="${b.grad([[0, '#EEF1F4'], [1, '#8B929A']], 90, 40, 96, 48)}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M94.6 46 L90.6 37" stroke="#D0A53A" stroke-width="1.2" stroke-dasharray="1 .8"/>
+    <path d="M24 56 L54 52.6" stroke="#23262A" stroke-width="4.6" stroke-linecap="round"/><path d="M24 55 L54 51.6" stroke="#8D949C" stroke-width="1" stroke-linecap="round"/>
+    <path d="M50 44 L35 35" stroke="#C9CED4" stroke-width="2.4" stroke-linecap="round"/><path d="M47 42.4 L38 37" stroke="#D0A53A" stroke-width="3" stroke-dasharray="1.1 .9"/><circle cx="35" cy="34.6" r="2" fill="#2A2E33"/>
+    <path d="M54 59 C42 60 26 62 14.5 63.2" stroke="${b.grad([[0, '#EEF1F4'], [0.5, '#9AA1A9'], [1, '#4C5259']], 14, 62, 54, 59)}" stroke-width="4.6" stroke-linecap="round"/><path d="M54 57.4 C42 58.4 26 60.4 15 61.6" stroke="#fff" stroke-opacity=".4" stroke-width=".7" stroke-linecap="round"/><ellipse cx="13.6" cy="63.4" rx="2.4" ry="2.6" fill="#16181B"/>
+    <rect x="46" y="42" width="23" height="17" rx="3.5" fill="${b.grad([[0, '#434950'], [1, '#1B1E22']], 46, 42, 69, 59)}"/>
+    <rect x="49" y="44.2" width="17" height="2.6" rx="1.2" fill="#5A6169"/><rect x="49" y="48.6" width="17" height="2.6" rx="1.2" fill="#5A6169"/><rect x="49" y="53" width="11" height="2.6" rx="1.2" fill="#5A6169"/><circle cx="62" cy="55" r="2.4" fill="#2A2E33" stroke="#7B828A" stroke-width=".5"/>
+    <path d="M68 41 C75 38 81 34 87 30.4" stroke="#1D2024" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <path d="M97 41.6 C101 38.4 108 41 110 49.6 L101.4 49 C99 46.4 97 44 97 41.6 Z" fill="${bodyG}"/><path d="M97.4 41.8 C101 39.2 106 41 108 46" stroke="#fff" stroke-opacity=".3" stroke-width=".7" fill="none"/>
+    <path d="M10 31.6 C14 28.4 28 28.6 36 30.4 L51 32.4 L49 36.6 L30 37.4 C22 37.2 14 35.4 10 31.6 Z" fill="${bodyG}"/>
+    <path d="M10.6 31.4 C16 29.2 28 29.4 40 31.4" stroke="#fff" stroke-opacity=".3" stroke-width=".8" fill="none"/><rect x="9.8" y="30.4" width="3" height="2.2" rx=".8" fill="#E9402B"/>
+    <path d="M27 30.6 C36 28.8 46.6 29.4 57 31.8 L55 36 C46.4 37.2 34 36.8 26.4 35.4 Z" fill="${b.grad([[0, '#2E3238'], [1, '#0B0C0E']], 40, 29, 40, 37)}"/><path d="M30 31 C38 30 46 30.6 54 32.4" stroke="#fff" stroke-opacity=".12" stroke-width=".7" fill="none"/>
+    <path d="M52.6 30.4 C59 23.6 76.4 23.8 87.4 27.8 C90.4 29 90.8 32.6 88.8 34.8 C80.8 38.2 66 39.4 55 38 Z" fill="${bodyG}"/>
+    <path d="M56 28.8 C62 25.2 76 25.2 85.8 28.2" stroke="#fff" stroke-opacity=".4" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M57 37.4 C67 38.8 80 37.4 88.6 34.4 L89 36.4 C80.6 40.6 66 41 55.6 39.4 Z" fill="#000" opacity=".3"/>
+    <rect x="66" y="28.4" width="7" height="2.2" rx="1.1" fill="${L.accent}" opacity=".95"/>
+    <ellipse cx="91.8" cy="32.4" rx="3.6" ry="4" fill="#EEF3F7"/><ellipse cx="92.6" cy="32.4" rx="1.9" ry="2.6" fill="#FFE9A8"/><ellipse cx="92" cy="31" rx=".9" ry="1.2" fill="#fff"/>
+    <path d="M86.4 26.6 C88.4 20.6 94.6 20.8 96.6 25.6 L90 27.6 Z" fill="#9BBBD3" opacity=".55"/>
+    <path d="M80 26.6 L89 27.2" stroke="#15181C" stroke-width="2.6" stroke-linecap="round"/><path d="M84.6 25.6 L90.6 20" stroke="#15181C" stroke-width="1" stroke-linecap="round"/><ellipse cx="91.2" cy="19.8" rx="2.4" ry="1.5" fill="#1B1E22"/>
+    ${b.taper(hip, knee, 5.4, 3.8, pants, 0.22, 0.3)}${b.taper(knee, foot, 3.8, 2.8, pants, 0.2, 0.3)}
+    <path d="M${knee[0] - 2.2} ${knee[1] - 3} q3 -0.6 4.6 1.2" stroke="${L.accent}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M${foot[0] - 4.4} ${foot[1] - 3} h10.2 c1.9 0 2.8 1.4 2.6 3.2 h-13.6 Z" fill="${b.grad([[0, '#2B3038'], [1, '#0F1114']], foot[0], foot[1] - 3, foot[0], foot[1] + 1)}"/><rect x="${foot[0] - 4.8}" y="${foot[1] + 0.2}" width="14.8" height="2.4" rx="1.2" fill="#2C3138"/><path d="M${foot[0] - 2} ${foot[1] - 1.4} h6" stroke="#fff" stroke-opacity=".22" stroke-width=".6"/>
+    <path d="M${hip[0] - 5} ${hip[1] + 1.4} C${hip[0] - 1} ${hip[1] - 6} ${shoulder[0] - 9} ${shoulder[1] + 1.4} ${shoulder[0] - 4.6} ${shoulder[1] - 4.6} C${shoulder[0]} ${shoulder[1] - 8.4} ${shoulder[0] + 7.8} ${shoulder[1] - 6} ${shoulder[0] + 8.4} ${shoulder[1] - 1} C${shoulder[0] + 7.8} ${shoulder[1] + 4.6} ${shoulder[0] + 2.6} ${shoulder[1] + 10} ${hip[0] + 9} ${hip[1] + 5.4} Z" fill="${jacketG}"/>
+    <path d="M${hip[0] + 4} ${hip[1] + 0.4} C${hip[0] + 12} ${hip[1] - 7} ${shoulder[0] - 4} ${shoulder[1] + 0.4} ${shoulder[0] + 3} ${shoulder[1] - 3.4}" stroke="${L.accent}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M${hip[0] + 8} ${hip[1] + 3} C${hip[0] + 14} ${hip[1] - 2} ${shoulder[0] - 6} ${shoulder[1] + 4} ${shoulder[0]} ${shoulder[1] + 3.4}" stroke="#000" stroke-opacity=".16" stroke-width="1.2" fill="none"/>
+    <path d="M${shoulder[0] - 3.6} ${shoulder[1] - 5.6} q3.6 -2 6 0.4" stroke="#000" stroke-opacity=".3" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    ${b.taper(shoulder, elbow, 3.6, 2.9, sh, 0.2, 0.3)}${b.taper(elbow, hand, 2.9, 2.5, sh, 0.2, 0.3)}${band(elbow, hand, 0.8, 3, shade(sh, -0.35), 1)}
+    ${metal ? band(shoulder, elbow, 0.5, 3.6, metal, 1.9) : ''}
+    <ellipse cx="${hand[0]}" cy="${hand[1]}" rx="3.4" ry="2.9" fill="${b.grad([[0, '#2B3038'], [1, '#0E1013']], hand[0], hand[1] - 3, hand[0], hand[1] + 3)}"/><path d="M${hand[0] - 1.6} ${hand[1] - 1.4} h3" stroke="#fff" stroke-opacity=".3" stroke-width=".6"/>
+    ${head(b, { ...L, head: 'nada' }, 74.4, 12.4, hel)}
   `);
 }
