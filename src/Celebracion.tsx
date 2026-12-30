@@ -38,7 +38,7 @@ export function Celebracion({ visible, onClose, kind, km, speak = true }: { visi
   }, [visible]);
   if (!visible) return null;
   const size = 150;
-  const who = kind === 'moto' ? <Moto size={size} skin={s.skin} shirt={s.shirt} bike={s.motoColor} helmet={s.helmet} /> : kind === 'bike' ? <Bike size={size} skin={s.skin} cap={s.cap} shirt={s.shirt} /> : <Runner size={size} skin={s.skin} cap={s.cap} shirt={s.shirt} />;
+  const who = kind === 'moto' ? <Moto size={size} moving /> : kind === 'bike' ? <Bike size={size} moving /> : <Runner size={size} moving />;
   const frase = kind === 'run' ? 'Has terminado tu carrera' : kind === 'bike' ? 'Has terminado tu salida en bici' : 'Has terminado tu salida en moto';
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>

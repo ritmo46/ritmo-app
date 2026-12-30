@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bike, Moto, Runner } from '../Avatar';
+import { AvatarFace, Bike, Moto, Runner } from '../Avatar';
 import { Image } from 'react-native';
 import { Icon } from '../icons';
 import { useApp } from '../theme';
@@ -25,7 +25,7 @@ export default function Perfil({ navigation }: any) {
         </View>
         <Card style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 3, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 80, height: 80 }} /> : (s.avatarKind === 'moto' ? <Moto size={60} /> : s.avatarKind === 'bike' ? <Bike size={60} /> : <Runner size={66} />)}</View>
+            <View style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 3, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 80, height: 80 }} /> : <AvatarFace kind={s.avatarKind === 'moto' || s.avatarKind === 'bike' ? s.avatarKind : 'run'} size={80} />}</View>
             <View style={{ flex: 1, gap: 2 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.text, fontSize: 22, ...H }}>{s.fullName || s.name}</Text>{s.plus ? <PlusChip /> : null}</View><Txt muted size={13}>@{(s.fullName || s.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')}{s.city ? ' · ' + s.city : ''}</Txt><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><RankBadge kind={dep} tier={rk.i} size={22} /><Txt size={12} color={t.accentText} bold>{rk.name} · {RANGOS[dep].n}</Txt></View></View>
           </View>
           <Btn kind="ghost" label="Editar avatar y perfil" onPress={() => navigation.navigate('Avatar')} style={{ height: 44 }} />

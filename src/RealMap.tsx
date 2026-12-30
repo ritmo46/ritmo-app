@@ -30,7 +30,7 @@ const speedColor = (f: number) => ['#2563EB', '#16A34A', '#FACC15', '#EA580C', '
 
 // Mapa real estilo Google Maps (teselas claras), la ruta con borde blanco y el avatar siempre en el último punto de la línea.
 // Con `animate` la línea se dibuja sola desde la salida y el avatar la recorre.
-export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [], guide = [], celebrate = false }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[]; guide?: Pt[]; celebrate?: boolean }) {
+export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [], guide = [], celebrate = false, moving = false }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[]; guide?: Pt[]; celebrate?: boolean; moving?: boolean }) {
   const { t } = useApp();
   const [w, setW] = useState(0);
   const [prog, setProg] = useState(animate ? 0 : 1);
@@ -110,7 +110,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
         {v.mk.map((m, i) => <Circle key={i} cx={m.x} cy={m.y} r={7} fill={m.color} stroke="#fff" strokeWidth={2.5} />)}
         {end ? <Circle cx={end.x} cy={end.y} r={5.5} fill={t.accent} stroke="#fff" strokeWidth={2.5} /> : null}
       </Svg> : null}
-      {end ? <View pointerEvents="none" style={{ position: 'absolute', left: end.x - avatarSize / 2, top: end.y - avatarSize + 4, width: avatarSize, height: avatarSize, alignItems: 'center' }}><Salta on={celebrating}><KindAvatar kind={kind} size={avatarSize} /></Salta></View> : null}
+      {end ? <View pointerEvents="none" style={{ position: 'absolute', left: end.x - avatarSize / 2, top: end.y - avatarSize + 4, width: avatarSize, height: avatarSize, alignItems: 'center' }}><Salta on={celebrating}><KindAvatar kind={kind} size={avatarSize} moving={moving || (animate && prog < 1 && prog > 0) || celebrating} /></Salta></View> : null}
       {celebrating && w ? <Confetti W={w} H={h} count={50} /> : null}
       <Text style={{ position: 'absolute', right: 6, bottom: 4, fontSize: 9, color: t.dark ? '#ddd' : '#444', backgroundColor: t.dark ? '#0008' : '#FFF8', paddingHorizontal: 4, borderRadius: 4 }}>© OpenStreetMap</Text>
     </View>

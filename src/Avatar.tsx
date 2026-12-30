@@ -1,24 +1,43 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { BikeArt, MapArt, MotoArt, RunnerArt } from './art';
+import { SvgXml } from 'react-native-svg';
+import { MapArt } from './art';
+import { Look, bikeSvg, motoSvg, runnerSvg } from './avatarSvg';
+import { kmOf, rankOf } from './rangos';
 import { mix, useApp } from './theme';
 
-export function Runner({ size = 80, skin, cap, shirt }: { size?: number; skin?: string; cap?: string; shirt?: string }) {
+// Avatares realistas: se dibujan con avatarSvg.ts a partir de tu aspecto (Ajustes del avatar) y de tu rango.
+const RATIO = { run: 64 / 92, bike: 94 / 72, moto: 124 / 74 };
+function useLook(kind: 'run' | 'bike' | 'moto', moving: boolean) {
   const { s } = useApp();
-  return <RunnerArt size={size} skin={skin ?? s.skin} cap={cap ?? s.cap} shirt={shirt ?? s.shirt} />;
+  const [tick, setTick] = React.useState(0);
+  React.useEffect(() => {
+    if (!moving) return;
+    const id = setInterval(() => setTick((x) => x + 1), kind === 'run' ? 230 : 140);
+    return () => clearInterval(id);
+  }, [moving, kind]);
+  const tier = rankOf(kmOf(s.uploads as any, kind), kind).i;
+  const look: Look = { skin: s.skin, accent: s.cap, shirt: s.shirt, hair: s.hair, hairColor: s.hairColor, beard: s.beard, glasses: s.glasses, head: s.head, tier, motoColor: s.motoColor, helmet: s.helmet, pose: kind === 'moto' ? 0 : tick % 2, wheel: tick * 38 };
+  return { look, s };
 }
-export function Bike({ size = 80, skin, cap, shirt }: { size?: number; skin?: string; cap?: string; shirt?: string }) {
-  const { s } = useApp();
-  return <BikeArt size={size} skin={skin ?? s.skin} cap={cap ?? s.cap} shirt={shirt ?? s.shirt} />;
+type AvProps = { size?: number; moving?: boolean; face?: boolean; skin?: string; cap?: string; shirt?: string; bike?: string; helmet?: string };
+const FACE_VB = { run: '22 -2 30 30', bike: '47 -4 32 32', moto: '59 -3 30 30' };
+function Av({ kind, size = 80, moving = false, face = false, ...o }: AvProps & { kind: 'run' | 'bike' | 'moto' }) {
+  const { look } = useLook(kind, moving);
+  if (o.skin) look.skin = o.skin; if (o.cap) look.accent = o.cap; if (o.shirt) look.shirt = o.shirt; if (o.bike) look.motoColor = o.bike; if (o.helmet) look.helmet = o.helmet;
+  let xml = kind === 'run' ? runnerSvg(look) : kind === 'bike' ? bikeSvg(look) : motoSvg(look);
+  if (face) { xml = xml.replace(/viewBox="[^"]+"/, `viewBox="${FACE_VB[kind]}"`); return <SvgXml xml={xml} width={size} height={size} />; }
+  return <SvgXml xml={xml} width={size * RATIO[kind]} height={size} />;
 }
-export function Moto({ size = 80, skin, shirt, bike, helmet }: { size?: number; skin?: string; shirt?: string; bike?: string; helmet?: string }) {
-  const { s } = useApp();
-  return <MotoArt size={size} skin={skin ?? s.skin} shirt={shirt ?? s.shirt} bike={bike ?? s.motoColor} helmet={helmet ?? s.helmet} />;
-}
+export function Runner(p: AvProps) { return <Av kind="run" {...p} />; }
+export function Bike(p: AvProps) { return <Av kind="bike" {...p} />; }
+export function Moto(p: AvProps) { return <Av kind="moto" {...p} />; }
+// Retrato (cara y hombros) para la foto de perfil.
+export function AvatarFace({ kind, size }: { kind: 'run' | 'bike' | 'moto'; size: number }) { return <Av kind={kind} size={size} face />; }
 export type Kind = 'run' | 'bike' | 'moto';
 // Avatar que acompaña a cada tipo de actividad.
-export function KindAvatar({ kind, size }: { kind: Kind; size: number }) {
-  return kind === 'moto' ? <Moto size={size} /> : kind === 'bike' ? <Bike size={size} /> : <Runner size={size} />;
+export function KindAvatar({ kind, size, moving = false }: { kind: Kind; size: number; moving?: boolean }) {
+  return kind === 'moto' ? <Moto size={size} moving={moving} /> : kind === 'bike' ? <Bike size={size} moving={moving} /> : <Runner size={size} moving={moving} />;
 }
 export function Ini({ text, size = 40, bg, color }: { text: string; size?: number; bg: string; color: string }) {
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color, fontWeight: '700', fontSize: size * 0.36 }}>{text}</Text></View>;
