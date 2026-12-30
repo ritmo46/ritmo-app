@@ -8,7 +8,8 @@ import { Bar, Btn, Card, Chip, Circle, H, Hdr, Input, Screen, Sheet, Txt, ff } f
 export default function Zapatillas({ navigation }: any) {
   const { t, s, set } = useApp();
   const all: any[] = s.shoes || []; const z = all.filter((x) => !x.retired); const retired = all.length - z.length;
-  const setZ = (list: any[]) => set({ shoes: [...list, ...all.filter((x) => x.retired)] }); const [open, setOpen] = useState(false); const [n, setN] = useState(''); const [surf, setSurf] = useState('Asfalto'); const [life, setLife] = useState(700); const [k0, setK0] = useState('');
+  const setZ = (list: any[]) => set({ shoes: [...list, ...all.filter((x) => x.retired)] }); const [open, setOpen] = useState(false); const [n, setN] = useState(''); const [surf, setSurf] = useState('Asfalto'); const [life, setLife] = useState('700'); const [ed, setEd] = useState<any>(null); const [eLife, setELife] = useState(''); const [eKm, setEKm] = useState('');
+  const num = (v: string) => parseFloat(v.replace(',', '.')); const [k0, setK0] = useState('');
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -22,7 +23,7 @@ export default function Zapatillas({ navigation }: any) {
               <View style={{ flex: 1 }}><Txt bold size={16}>{x.n}</Txt><Txt muted size={13}>{x.surface} · {s.uploads.filter((u: any) => u.shoe === x.id).length} salidas</Txt></View>
               {x.def ? <View style={{ backgroundColor: t.dark ? '#F5F5F5' : '#0A0A0A', borderRadius: 12, paddingHorizontal: 10, height: 24, justifyContent: 'center' }}><Text style={{ color: t.dark ? '#0A0A0A' : '#fff', fontSize: 11, fontFamily: ff('700') }}>Por defecto</Text></View> : <Chip label="Usar" onPress={() => setZ(z.map((q: any) => ({ ...q, def: q.id === x.id })))} />}
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ color: t.text, fontSize: 28, ...H }}>{Math.round(x.km * 10) / 10} km</Text><Txt muted size={13}>de {x.life} km · {Math.round(w)} %</Txt></View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ color: t.text, fontSize: 28, ...H }}>{Math.round(x.km * 10) / 10} km</Text><Pressable onPress={() => { setEd(x); setELife(String(x.life)); setEKm(String(Math.round(x.km * 10) / 10)); }}><Txt muted size={13} style={{ textDecorationLine: 'underline' }}>de {x.life} km · {Math.round(w)} % · cambiar</Txt></Pressable></View>
             <Bar pct={w} h={9} color={hi ? t.accent : t.dark ? '#F5F5F5' : '#0A0A0A'} />
             {hi ? <View style={{ backgroundColor: t.accentSoft, borderRadius: 10, padding: 10 }}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Quedan {Math.max(0, Math.round(x.life - x.km))} km: cámbialas pronto</Text></View> : null}
             {!x.def ? <Pressable onPress={() => set({ shoes: all.map((q) => ({ ...q, def: q.id === x.id })) })}><Txt size={13} color={t.accentText} bold>Usar por defecto en nuevas carreras</Txt></Pressable> : null}
@@ -34,8 +35,13 @@ export default function Zapatillas({ navigation }: any) {
         <Input label="Nombre" value={n} onChangeText={setN} autoCapitalize="words" />
         <View style={{ flexDirection: 'row', gap: 8 }}>{['Asfalto', 'Tierra', 'Pista'].map((s) => <Chip key={s} label={s} on={surf === s} onPress={() => setSurf(s)} />)}</View>
         <Input label="Km que ya llevan (opcional)" value={k0} onChangeText={setK0} keyboardType="decimal-pad" placeholder="0" />
-        <View style={{ flexDirection: 'row', gap: 8 }}>{[600, 700, 800].map((l) => <Chip key={l} label={`${l} km`} on={life === l} onPress={() => setLife(l)} />)}</View>
-        <Btn label="Guardar" onPress={() => { setZ([...z, { id: 'z' + Date.now(), n: n || 'Zapatillas nuevas', km: Math.max(0, parseFloat(k0.replace(',', '.')) || 0), life, surface: surf, def: z.length === 0, runs: 0 }]); setN(''); setK0(''); setOpen(false); }} />
+        <Input label="Vida útil de las zapatillas (km)" value={life} onChangeText={setLife} keyboardType="decimal-pad" placeholder="Ej. 700" />
+        <Btn label="Guardar" onPress={() => { setZ([...z, { id: 'z' + Date.now(), n: n || 'Zapatillas nuevas', km: Math.max(0, parseFloat(k0.replace(',', '.')) || 0), life: num(life) > 0 ? Math.min(5000, num(life)) : 700, surface: surf, def: z.length === 0, runs: 0 }]); setN(''); setK0(''); setLife('700'); setOpen(false); }} />
+      </Sheet>
+      <Sheet visible={!!ed} onClose={() => setEd(null)} title={ed?.n ?? ''}>
+        <Input label="Vida útil (km)" value={eLife} onChangeText={setELife} keyboardType="decimal-pad" />
+        <Input label="Km recorridos hasta ahora" value={eKm} onChangeText={setEKm} keyboardType="decimal-pad" />
+        <Btn label="Guardar" onPress={() => { const l = num(eLife), k = num(eKm); set({ shoes: all.map((q) => (q.id === ed.id ? { ...q, life: l > 0 ? Math.min(5000, l) : q.life, km: k >= 0 ? k : q.km } : q)) }); setEd(null); }} />
       </Sheet>
     </View>
   );
