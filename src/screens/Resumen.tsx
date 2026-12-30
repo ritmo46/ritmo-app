@@ -5,6 +5,8 @@ import { Icon } from '../icons';
 import { useApp } from '../theme';
 import { Image, ScrollView } from 'react-native';
 import { pickPhoto } from '../photo';
+import { Linking } from 'react-native';
+import { runText, shareImage, shareText } from '../shareCard';
 import { Bar, Btn, Chip, Circle, H, Hdr, Input, Screen, Sheet, Txt, ff } from '../ui';
 
 export default function Resumen({ navigation, route }: any) {
@@ -46,7 +48,9 @@ export default function Resumen({ navigation, route }: any) {
         <Btn label="Guardar" onPress={() => setEdit(false)} />
       </Sheet>
       <Sheet visible={share} onClose={() => setShare(false)} title="Compartir">
-        {['Copiar enlace', 'Instagram', 'WhatsApp', 'Guardar imagen'].map((x) => <Btn key={x} kind="ghost" label={x} onPress={() => { setShare(false); setMsg(x === 'Copiar enlace' ? 'Enlace copiado' : 'Listo: ' + x); }} />)}
+        <Btn label="Imagen de la carrera" onPress={async () => { setShare(false); try { const m = await shareImage({ title, when: a.when, km: a.km, time: a.time, pace: a.pace, kind: a.kind, route: a.route }, t.accent); if (m) setMsg(m); } catch { setMsg('No se pudo compartir.'); } }} />
+        <Btn kind="ghost" label="Enviar por WhatsApp" onPress={() => { setShare(false); Linking.openURL('https://wa.me/?text=' + encodeURIComponent(runText({ title, km: a.km, time: a.time, pace: a.pace }))); }} />
+        <Btn kind="ghost" label="Copiar o compartir texto" onPress={async () => { setShare(false); try { const m = await shareText({ title, km: a.km, time: a.time, pace: a.pace }); if (m) setMsg(m); } catch {} }} />
       </Sheet>
     </View>
   );
