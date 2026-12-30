@@ -90,7 +90,7 @@ export default function Grabar({ navigation, route: nav }: any) {
     setState('idle'); setSecs(0); setMeters(0); setGps('off'); lastKm.current = 0; last.current = null;
     wx0.current = null; setCurSp(0); setMaxSp(0);
     gst.current = newState(); navigation.setParams({ guia: undefined, guiaN: undefined });
-    navigation.navigate(kind === 'moto' ? 'MotoDetalle' : 'Resumen', { a });
+    navigation.navigate(kind === 'moto' ? 'MotoDetalle' : 'Resumen', { a, fresh: secs >= 5 && gps === 'on' });
   };
   const TR = ['Cadencia · Luna Norte', 'Kilómetro Cero · Los Valientes', 'Pulso · Aurora Sur'];
   return (

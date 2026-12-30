@@ -7,6 +7,7 @@ import { Stop } from '../moto';
 import { fetchWx, wxIcon, wxLabel, Wx } from '../weather';
 import { useApp } from '../theme';
 import { Btn, Card, H, Hdr, Screen, Section, Txt } from '../ui';
+import { Celebracion } from '../Celebracion';
 import { deleteActivity } from '../stats';
 
 const f1 = (n: number) => n.toFixed(1).replace('.', ',');
@@ -42,7 +43,7 @@ export default function MotoHome({ navigation }: any) {
 
 // Detalle de una salida en moto.
 export function MotoDetalle({ navigation, route }: any) {
-  const { t, s, set } = useApp(); const [del, setDel] = useState(false);
+  const { t, s, set } = useApp(); const [del, setDel] = useState(false); const [party, setParty] = useState(!!route.params.fresh);
   const a = route.params.a; const ms = a.ms; const wx: Wx | undefined = a.wx; const pts = a.route || [];
   const [replay, setReplay] = useState(0); const [anim, setAnim] = useState(true);
   const [places, setPlaces] = useState<Record<number, string>>({}); const [stopWx, setStopWx] = useState<Record<number, Wx | null>>({});
@@ -56,6 +57,7 @@ export function MotoDetalle({ navigation, route }: any) {
   const Cell = ({ l, v, u }: { l: string; v: string; u?: string }) => <Card style={{ width: '48%', padding: 12 }}><Txt muted size={12}>{l}</Txt><Text style={{ color: t.text, fontSize: 22, ...H }}>{v}<Text style={{ fontSize: 12, color: t.muted }}> {u}</Text></Text></Card>;
   return (
     <Screen>
+      <Celebracion visible={party} onClose={() => setParty(false)} kind="moto" km={a.km} />
       <Hdr nav={navigation} title="Salida en moto" center />
       <Txt muted size={13}>{a.when} · {a.title || a.t}</Txt>
       {pts.length > 1 ? <>

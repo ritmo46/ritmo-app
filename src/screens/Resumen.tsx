@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { changeShoe, deleteActivity } from '../stats';
 import * as Speech from 'expo-speech';
 import { newRecords } from '../logros';
+import { Celebracion } from '../Celebracion';
 import { RankBadge } from '../RankBadge';
 import { RANGOS, kmOf, rankOf, Deporte } from '../rangos';
 import { Style, renderCard, runText, shareBlob, shareText } from '../shareCard';
@@ -19,13 +20,13 @@ export default function Resumen({ navigation, route }: any) {
   const { t, s: st, set } = useApp();
   const a = route.params.a;
   const [title, setTitle] = useState(a.title); const [eff, setEff] = useState(a.eff || 'Normal');
-  const [edit, setEdit] = useState(false); const [share, setShare] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(false); const [del, setDel] = useState(false); const [replay, setReplay] = useState(0);
+  const [edit, setEdit] = useState(false); const [share, setShare] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(false); const [del, setDel] = useState(false); const [party, setParty] = useState(!!route.params.fresh); const [replay, setReplay] = useState(0);
   const key = a.title + '|' + a.when; const photos: string[] = st.runPhotos[key] || [];
   const addPhoto = async () => { const u = await pickPhoto(); if (u) set({ runPhotos: { ...st.runPhotos, [key]: [...photos, u] } }); };
   const delPhoto = (i: number) => set({ runPhotos: { ...st.runPhotos, [key]: photos.filter((_, j) => j !== i) } });
   const km = String(a.km).replace('.', ',');
   const nuevos = React.useMemo(() => newRecords(st.uploads as any, { ...a, ts: a.ts || Number(String(a.id || '').slice(1)) || Date.now() } as any), []);
-  useEffect(() => { if (nuevos.length && st.voice) Speech.speak('Enhorabuena. ' + nuevos.join('. ').replace(/[🥉🥈🥇👟🔟🔥🌍🚀🏔️👑📅⚡]/gu, ''), { language: 'es-ES', pitch: st.gender === 'f' ? 1.15 : 0.75 }); }, []);
+  useEffect(() => { if (!route.params.fresh && nuevos.length && st.voice) Speech.speak('Enhorabuena. ' + nuevos.join('. ').replace(/[🥉🥈🥇👟🔟🔥🌍🚀🏔️👑📅⚡]/gu, ''), { language: 'es-ES', pitch: st.gender === 'f' ? 1.15 : 0.75 }); }, []);
   const dep: Deporte = a.kind === 'bike' || a.kind === 'moto' ? a.kind : 'run';
   const inList = (st.uploads || []).some((u: any) => u.id === a.id);
   const kmTot = kmOf(st.uploads as any, dep) + (inList ? 0 : Number(a.km) || 0);
@@ -83,6 +84,7 @@ export default function Resumen({ navigation, route }: any) {
         <View style={{ flexDirection: 'row', gap: 10 }}><Btn kind="ghost" label="Editar" onPress={() => setEdit(true)} style={{ flex: 1 }} /><Btn label={saved ? 'Guardada ✓' : 'Guardar carrera'} onPress={() => { setSaved(true); setMsg('Carrera guardada en tu historial'); }} style={{ flex: 2 }} /></View>
         {inList ? <Btn kind="ghost" label="Eliminar actividad" onPress={() => setDel(true)} /> : null}
       </Screen>
+      <Celebracion visible={party} onClose={() => setParty(false)} kind={dep} km={a.km} />
       <Sheet visible={del} onClose={() => setDel(false)} title="¿Eliminar esta actividad?">
         <Txt muted>Se borrará del historial y de tus estadísticas, rangos y retos. No se puede deshacer.</Txt>
         <Btn label="Sí, eliminar" onPress={() => { setDel(false); deleteActivity(st, set, a); navigation.goBack(); }} />
