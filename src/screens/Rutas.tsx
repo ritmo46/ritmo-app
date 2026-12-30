@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { RealMap } from '../RealMap';
 import { useApp } from '../theme';
-import { Btn, Card, H, Screen, SegTabs, Txt, ff } from '../ui';
+import { Btn, Card, H, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
 
 export default function Rutas({ navigation }: any) {
   const { t, s, set } = useApp();
   const [tab, setTab] = useState<'Guardadas' | 'Creadas'>('Guardadas');
   const all: any[] = s.routes || [];
   const list = all.filter((r) => (tab === 'Creadas') === !!r.mine);
+  const [sel, setSel] = useState<any>(null); const [rk, setRk] = useState(0);
   const del = (id: string) => set({ routes: all.filter((r) => r.id !== id) });
   return (
     <View style={{ flex: 1 }}>
@@ -26,15 +27,21 @@ export default function Rutas({ navigation }: any) {
           </Card>
         ) : null}
         {list.map((r) => (
-          <Card key={r.id} style={{ gap: 10, padding: 12 }}>
+          <Card key={r.id} onPress={() => { setRk(0); setSel(r); }} style={{ gap: 10, padding: 12 }}>
             {r.route ? <RealMap points={r.route} h={120} kind="run" avatarSize={30} radius={12} /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}><Txt bold size={16}>{r.n}</Txt><Txt muted size={13}>{r.d}</Txt></View>
+              <View style={{ flex: 1 }}><Txt bold size={16}>{r.n}</Txt><Txt muted size={13}>{r.d} · Toca para verla</Txt></View>
               <Pressable onPress={() => del(r.id)}><Txt muted size={12} style={{ textDecorationLine: 'underline' }}>Eliminar</Txt></Pressable>
             </View>
           </Card>
         ))}
       </Screen>
+      <Sheet visible={!!sel} onClose={() => setSel(null)} title={sel?.n ?? ''}>
+        {sel?.route && sel.route.length > 1 ? <RealMap points={sel.route} h={320} kind="run" avatarSize={44} radius={16} animate replayKey={rk} /> : <Txt muted>Esta ruta no tiene recorrido guardado.</Txt>}
+        <Txt muted size={13}>{sel?.d}{sel?.route ? ` · ${sel.route.length} puntos` : ''}</Txt>
+        {sel?.route && sel.route.length > 1 ? <Btn kind="ghost" label="Ver el recorrido otra vez" onPress={() => setRk((x) => x + 1)} /> : null}
+        <Btn kind="ghost" label="Eliminar ruta" onPress={() => { del(sel.id); setSel(null); }} />
+      </Sheet>
     </View>
   );
 }
