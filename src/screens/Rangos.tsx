@@ -29,7 +29,7 @@ export default function Rangos({ navigation }: any) {
             <View style={{ gap: 2 }}>
               {R.tiers.map((x, i) => (
                 <View key={x[1]} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, opacity: i <= r.i ? 1 : 0.45 }}>
-                  <View style={{ width: 34 }}><RankBadge kind={k} tier={i} size={28} locked={i > r.i} /></View>
+                  <View style={{ width: 34 }}><RankBadge kind={k} tier={i} size={28} /></View>
                   <Text style={{ flex: 1, color: i === r.i ? t.accentText : t.text, fontSize: 14, fontFamily: ff(i === r.i ? '700' : '400') }}>{x[1]}{i === r.i ? '  · tu rango' : ''}</Text>
                   <Txt muted size={12}>{x[0]} km</Txt>
                 </View>
