@@ -16,7 +16,6 @@ export default function Ajustes({ navigation }: any) {
       </Card>
       <Card>
         <Row title="Tema oscuro" right={<Switch on={s.dark} onChange={(v) => set({ dark: v })} />} />
-        <Row title="Ritmo Plus" sub="Activa o desactiva Plus en toda la app" right={<Switch on={s.plus} onChange={(v) => set({ plus: v })} />} />
         <Row title="Avisos de voz" sub="Ritmo y distancia al correr" right={<Switch on={s.voice} onChange={(v) => set({ voice: v })} />} />
         <Row title="Voz del entrenador" right={<Segmented options={[['f', 'Femenina'], ['m', 'Masculina']]} value={s.gender} onChange={(g) => { set({ gender: g }); say(g); }} />} />
         <Row title="Probar voz" right={<Btn label="Escuchar" onPress={() => say(s.gender)} style={{ height: 36, paddingHorizontal: 14 }} />} />

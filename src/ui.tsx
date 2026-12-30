@@ -1,3 +1,4 @@
+import { FREE_FOR_ALL } from './config';
 import React from 'react';
 import { Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -104,6 +105,7 @@ export function Bar({ pct, color, h = 8, bg }: { pct: number; color?: string; h?
   return <View style={{ height: h, borderRadius: h / 2, backgroundColor: bg ?? t.border, overflow: 'hidden' }}><View style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: h, backgroundColor: color ?? t.accent }} /></View>;
 }
 export function PlusChip() {
+  if (FREE_FOR_ALL) return null;
   return <View style={{ backgroundColor: '#E5192B', borderRadius: 10, paddingHorizontal: 8, height: 20, justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 11, fontFamily: ff('700') }}>PLUS</Text></View>;
 }
 export function Circle({ children, onPress, size = 44 }: { children: React.ReactNode; onPress?: () => void; size?: number }) {

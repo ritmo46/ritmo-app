@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FREE_FOR_ALL } from './config';
 
 export const ACCENTS = [
   { name: 'Rojo', c: '#E5192B' }, { name: 'Rosa', c: '#DB2777' }, { name: 'Verde', c: '#16A34A' }, { name: 'Azul', c: '#2563EB' },
@@ -41,5 +42,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const set = (p: Partial<Settings>) => setS((o) => { const n = { ...o, ...p }; AsyncStorage.setItem('ritmo-settings', JSON.stringify(n)).catch(() => {}); return n; });
   const t = useMemo(() => palette(s), [s]);
   if (!ready) return null;
-  return <C.Provider value={{ s, set, t }}>{children}</C.Provider>;
+  const sv = FREE_FOR_ALL ? { ...s, plus: true } : s;
+  return <C.Provider value={{ s: sv, set, t }}>{children}</C.Provider>;
 }

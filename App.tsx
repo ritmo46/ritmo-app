@@ -52,7 +52,7 @@ function Tabs() {
       tabBarLabelStyle: { fontSize: 11, fontFamily: 'Inter_600SemiBold' },
     })}>
       <Tab.Screen name="Inicio" component={Inicio} />
-      <Tab.Screen name="Historial" component={s.plus ? Analisis : Historial} options={{ title: s.plus ? 'Análisis' : 'Historial' }} />
+      <Tab.Screen name="Historial" component={Historial} options={{ title: 'Historial' }} />
       <Tab.Screen name="Grabar" component={Grabar} />
       <Tab.Screen name="Rutas" component={Rutas} />
       <Tab.Screen name="Perfil" component={Perfil} />
