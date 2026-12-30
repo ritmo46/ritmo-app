@@ -1,3 +1,4 @@
+import { BUILD } from '../version';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { ACCENTS, useApp } from '../theme';
@@ -24,6 +25,7 @@ export default function Ajustes({ navigation }: any) {
         <Row title="SOS y contacto de emergencia" sub={s.sos?.name ? 'Avisa a ' + s.sos.name + ' por WhatsApp' : 'Elige a quién avisar si te caes'} onPress={() => navigation.navigate('SOS')} />
         <Row title="Privacidad y datos" sub="Política, términos, borrar cuenta" onPress={() => navigation.navigate('Privacidad')} last />
       </Card>
+      <Txt muted size={11} style={{ textAlign: 'center' }}>Versión de la app: {BUILD}</Txt>
       <Btn kind="ghost" label="Cerrar sesión" onPress={() => { set({ loggedIn: false }); navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] }); }} />
     </Screen>
   );
