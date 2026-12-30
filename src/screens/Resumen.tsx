@@ -10,6 +10,8 @@ import { Platform } from 'react-native';
 import { changeShoe } from '../stats';
 import * as Speech from 'expo-speech';
 import { newRecords } from '../logros';
+import { RankBadge } from '../RankBadge';
+import { RANGOS, kmOf, rankOf, Deporte } from '../rangos';
 import { Style, renderCard, runText, shareBlob, shareText } from '../shareCard';
 import { Bar, Btn, Card, Chip, Circle, H, Hdr, Input, Screen, Sheet, Txt, ff } from '../ui';
 
@@ -24,6 +26,10 @@ export default function Resumen({ navigation, route }: any) {
   const km = String(a.km).replace('.', ',');
   const nuevos = React.useMemo(() => newRecords(st.uploads as any, { ...a, ts: a.ts || Number(String(a.id || '').slice(1)) || Date.now() } as any), []);
   useEffect(() => { if (nuevos.length && st.voice) Speech.speak('Enhorabuena. ' + nuevos.join('. ').replace(/[🥉🥈🥇👟🔟🔥🌍🚀🏔️👑📅⚡]/gu, ''), { language: 'es-ES', pitch: st.gender === 'f' ? 1.15 : 0.75 }); }, []);
+  const dep: Deporte = a.kind === 'bike' || a.kind === 'moto' ? a.kind : 'run';
+  const inList = (st.uploads || []).some((u: any) => u.id === a.id);
+  const kmTot = kmOf(st.uploads as any, dep) + (inList ? 0 : Number(a.km) || 0);
+  const rk = rankOf(kmTot, dep); const subio = rankOf(kmTot - (Number(a.km) || 0), dep).i < rk.i;
   const act: any = (st.uploads || []).find((u: any) => u.id === a.id); const shoes: any[] = (st.shoes || []).filter((z: any) => !z.retired);
   const cur = shoes.find((z) => z.id === act?.shoe); const worn = cur && cur.km / cur.life >= 0.8;
   const run = { title, when: a.when, km: a.km, time: a.time, pace: a.pace, kind: a.kind, route: a.route };
@@ -62,6 +68,15 @@ export default function Resumen({ navigation, route }: any) {
           </Card>
         ) : null}
         {nuevos.length ? <Card style={{ gap: 4, borderColor: t.accent }}><Txt bold>🏆 ¡Nuevos logros en esta actividad!</Txt>{nuevos.map((x) => <Txt key={x} size={14}>• {x}</Txt>)}</Card> : null}
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: subio ? t.accent : undefined }}>
+          <RankBadge kind={dep} tier={rk.i} size={72} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt muted size={12}>{subio ? '¡Has subido de rango!' : 'Tu rango de ' + RANGOS[dep].n.toLowerCase()}</Txt>
+            <Txt bold size={20}>{rk.name}</Txt>
+            <Txt muted size={12}>{rk.next ? `${String(rk.next.left.toFixed(1)).replace('.', ',')} km para ${rk.next.name}` : 'Rango máximo'}</Txt>
+            <Bar pct={rk.pct} />
+          </View>
+        </Card>
         {msg ? <Txt color="#22C55E">{msg}</Txt> : null}
         {a.route && a.route.length > 1 ? <Btn kind="ghost" label={(st.routes || []).some((r: any) => r.id === a.id) ? 'Ruta guardada ✓' : 'Guardar como ruta'} onPress={() => { if (!(st.routes || []).some((r: any) => r.id === a.id)) { set({ routes: [{ id: a.id || 'r' + Date.now(), n: title, km: a.km, route: a.route, d: `${km} km`, mine: false }, ...(st.routes || [])] }); setMsg('Ruta guardada en Rutas'); } }} /> : null}
         <Btn label="Compartir" onPress={() => setShare(true)} />
