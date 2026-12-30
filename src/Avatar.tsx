@@ -14,7 +14,7 @@ function useLook(kind: 'run' | 'bike' | 'moto', moving: boolean) {
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
     if (!moving) return;
-    const id = setInterval(() => setTick((x) => x + 1), kind === 'run' ? 230 : 140);
+    const id = setInterval(() => setTick((x) => x + 1), kind === 'run' ? 150 : 140);
     return () => clearInterval(id);
   }, [moving, kind]);
   const tier = rankOf(kmOf(s.uploads as any, kind), kind).i;
@@ -28,7 +28,7 @@ function Av({ kind, size = 80, moving = false, face = false, ...o }: AvProps & {
   const { look, s } = useLook(kind, moving);
   if (s.avStyle === 'original') {
     const skin = o.skin ?? s.skin, cap = o.cap ?? s.cap, shirt = o.shirt ?? s.shirt;
-    const art = kind === 'run' ? <RunnerArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} /> : kind === 'bike' ? <BikeArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} /> : <MotoArt size={face ? size * 2.6 : size} skin={skin} shirt={shirt} bike={o.bike ?? s.motoColor} helmet={o.helmet ?? s.helmet} />;
+    const art = kind === 'run' ? <RunnerArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} pose={moving ? Math.round((look.wheel || 0) / 38) : undefined} /> : kind === 'bike' ? <BikeArt size={face ? size * 2.6 : size} skin={skin} cap={cap} shirt={shirt} /> : <MotoArt size={face ? size * 2.6 : size} skin={skin} shirt={shirt} bike={o.bike ?? s.motoColor} helmet={o.helmet ?? s.helmet} />;
     if (!face) return art;
     const S = size * 2.6, hx = kind === 'run' ? 0.4375 : 0.7, hy = kind === 'run' ? 0.2 : 0.22;
     return <View style={{ width: size, height: size, overflow: 'hidden' }}><View style={{ position: 'absolute', left: size / 2 - hx * S, top: size / 2 - hy * S }}>{art}</View></View>;
