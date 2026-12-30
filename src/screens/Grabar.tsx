@@ -5,6 +5,7 @@ import * as Speech from 'expo-speech';
 import { MapCard } from '../Avatar';
 import { Pt, RealMap } from '../RealMap';
 import { saveActivity } from '../stats';
+import { buildGuide, newState, step, Guide, GState } from '../guide';
 import { motoStats } from '../moto';
 import { wxIcon, wxLabel, useWeather } from '../weather';
 import { openDefaultMusic } from '../music';
@@ -29,6 +30,9 @@ export default function Grabar({ navigation, route: nav }: any) {
   const [kind, setKind] = useState<'run' | 'bike' | 'moto'>('run');
   useEffect(() => { const k = nav?.params?.kind; if (k === 'run' || k === 'bike' || k === 'moto') setKind(k); }, [nav?.params?.kind]);
 
+  const guia: Pt[] | null = nav?.params?.guia || null; const guiaN: string = nav?.params?.guiaN || 'guardada';
+  const guideRef = useRef<Guide | null>(null); const gst = useRef<GState>(newState());
+  useEffect(() => { guideRef.current = guia ? buildGuide(guia) : null; gst.current = newState(); }, [nav?.params?.guia]);
   const [state, setState] = useState<'idle' | 'run' | 'pause'>('idle');
   const [secs, setSecs] = useState(0); const [meters, setMeters] = useState(0); const [gps, setGps] = useState<'on' | 'demo' | 'off'>('off');
   const { wx, status: wxStatus, byCity } = useWeather(here, s.city); const wx0 = useRef<any>(null); useEffect(() => { if (wx && state !== 'idle' && !wx0.current) wx0.current = wx; }, [wx, state]);
@@ -70,6 +74,7 @@ export default function Grabar({ navigation, route: nav }: any) {
         if (sp < 0) sp = 0;
         last.current = { latitude: c.latitude, longitude: c.longitude, t: now };
         setCurSp(sp * 3.6); setMaxSp((m) => (sp * 3.6 > m && sp < 84 ? sp * 3.6 : m));
+        if (guideRef.current) { const say = step(guideRef.current, gst.current, c, guiaN); if (say) { setBanner(say); setTimeout(() => setBanner(''), 6000); Speech.speak(say, { language: 'es-ES', pitch: s.gender === 'f' ? 1.15 : 0.75 }); } }
         const pt = { latitude: c.latitude, longitude: c.longitude, t: now, sp: Math.round(sp * 10) / 10 }; setHere(pt); setRoute((r) => [...r, pt]);
       });
     } catch { setGps('demo'); }
@@ -84,6 +89,7 @@ export default function Grabar({ navigation, route: nav }: any) {
     setRoute([]);
     setState('idle'); setSecs(0); setMeters(0); setGps('off'); lastKm.current = 0; last.current = null;
     wx0.current = null; setCurSp(0); setMaxSp(0);
+    gst.current = newState(); navigation.setParams({ guia: undefined, guiaN: undefined });
     navigation.navigate(kind === 'moto' ? 'MotoDetalle' : 'Resumen', { a });
   };
   const TR = ['Cadencia · Luna Norte', 'Kilómetro Cero · Los Valientes', 'Pulso · Aurora Sur'];
@@ -92,10 +98,11 @@ export default function Grabar({ navigation, route: nav }: any) {
       <Screen>
         <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}><Chip label="Correr" on={kind === 'run'} onPress={() => setKind('run')} /><Chip label="Bici" on={kind === 'bike'} onPress={() => setKind('bike')} /><Chip label="Moto" on={kind === 'moto'} onPress={() => setKind('moto')} /><Chip label={gps === 'on' ? '● GPS' : gps === 'demo' ? '● Demo' : '○ GPS'} /></View>
         <View>
-          {gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow />}
+          {guia && (gps === 'demo' || !here) ? <RealMap points={guia} h={260} kind={kind} avatarSize={40} /> : gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow guide={guia || []} />}
           <Pressable onPress={() => setMusic(true)} style={{ position: 'absolute', left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: playing ? t.accent : t.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name="music" size={20} color={playing ? t.onAccent : t.text} /></Pressable>
         </View>
         <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ alignSelf: 'flex-end', height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
+        {guia ? <Card style={{ paddingVertical: 10 }}><Txt bold>🧭 Siguiendo la ruta «{guiaN}»</Txt><Txt muted size={12}>Pulsa Empezar y te iré diciendo por dónde ir. La línea azul del mapa es la ruta.</Txt></Card> : null}
         {banner ? <Card style={{ backgroundColor: t.text }}><Text style={{ color: t.bg, fontWeight: '600' }}>🔊 {banner}</Text></Card> : null}
         {wx ? <Card style={{ gap: 2, paddingVertical: 10 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Txt bold>{wxIcon(wx.code)} {Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}{byCity ? ` · según ${s.city}` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
         <View><Txt muted size={13}>{state === 'pause' ? 'Tiempo · en pausa' : 'Tiempo'}</Txt><Text style={{ color: t.text, fontSize: 60, ...H, fontVariant: ['tabular-nums'] }}>{fmt(secs)}</Text></View>

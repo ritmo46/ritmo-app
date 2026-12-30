@@ -16,7 +16,7 @@ const speedColor = (f: number) => ['#2563EB', '#16A34A', '#FACC15', '#EA580C', '
 
 // Mapa real estilo Google Maps (teselas claras), la ruta con borde blanco y el avatar siempre en el último punto de la línea.
 // Con `animate` la línea se dibuja sola desde la salida y el avatar la recorre.
-export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [] }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[] }) {
+export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius = 20, follow = false, center, animate = false, replayKey = 0, colorBySpeed = false, markers = [], guide = [] }: { points: Pt[]; h?: number; kind?: Kind; avatarSize?: number; radius?: number; follow?: boolean; center?: Pt | null; animate?: boolean; replayKey?: number; colorBySpeed?: boolean; markers?: Marker[]; guide?: Pt[] }) {
   const { t } = useApp();
   const [w, setW] = useState(0);
   const [prog, setProg] = useState(animate ? 0 : 1);
@@ -62,8 +62,9 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
       total = acc;
     }
     const mk = markers.map((m) => { const q = worldPx(m.latitude, m.longitude, z); return { x: q.x - x0, y: q.y - y0, color: m.color || '#DC2626' }; });
-    return { tiles, xy, mk, km, total };
-  }, [w, h, pts.length, pts[pts.length - 1]?.latitude, pts[pts.length - 1]?.longitude, follow, markers.length, t.dark]);
+    const gxy = guide.map((p) => { const q = worldPx(p.latitude, p.longitude, z); return `${(q.x - x0).toFixed(1)},${(q.y - y0).toFixed(1)}`; }).join(' ');
+    return { tiles, xy, mk, km, total, gxy };
+  }, [w, h, pts.length, pts[pts.length - 1]?.latitude, pts[pts.length - 1]?.longitude, follow, markers.length, t.dark, guide.length]);
 
   // Parte visible de la línea según el progreso (para la animación) y posición exacta del avatar en su punta.
   const vis = useMemo(() => {
@@ -84,6 +85,7 @@ export function RealMap({ points, h = 260, kind = 'run', avatarSize = 52, radius
     <View style={{ height: h, borderRadius: radius, overflow: 'hidden', backgroundColor: t.dark ? '#1B1B1B' : '#EDEDED' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {v?.tiles.map((k) => <Image key={k.k} source={{ uri: k.u }} style={[{ position: 'absolute', left: k.l, top: k.tp, width: TS, height: TS }, (t.dark ? { filter: 'invert(1) hue-rotate(180deg) grayscale(.6) brightness(.85)' } : { filter: 'grayscale(.75) contrast(.95)' }) as any]} />)}
       {v && vis ? <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+        {v.gxy && guide.length > 1 ? <Polyline points={v.gxy} fill="none" stroke="#2563EB" strokeOpacity={0.8} strokeWidth={6} strokeDasharray="10 8" strokeLinejoin="round" strokeLinecap="round" /> : null}
         {vis.path.length > 1 ? <Polyline points={line} fill="none" stroke={t.dark ? '#000' : '#fff'} strokeOpacity={t.dark ? 0.6 : 1} strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {vis.path.length > 1 && !colored ? <Polyline points={line} fill="none" stroke={t.accent} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {colored ? vis.path.slice(1).map((q, i) => <Polyline key={i} points={`${vis.path[i].x.toFixed(1)},${vis.path[i].y.toFixed(1)} ${q.x.toFixed(1)},${q.y.toFixed(1)}`} fill="none" stroke={speedColor((q.sp || 0) / maxSp)} strokeWidth={5.5} strokeLinecap="round" />) : null}
