@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { period, records } from '../stats';
+import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { fmtKm, period, records } from '../stats';
 import { Icon } from '../icons';
-import { useApp } from '../theme';
+import { mix, useApp } from '../theme';
 import { Card, Circle, Chip, H, PlusChip, Screen, SegTabs, Sheet, Txt, ff, Section } from '../ui';
 
 export default function Historial({ navigation }: any) {
@@ -26,28 +26,38 @@ export default function Historial({ navigation }: any) {
           <View style={{ flexDirection: 'row', gap: 8 }}><Pressable onPress={() => navigation.navigate('Subir')} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: t.accent, justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontFamily: ff('700'), fontSize: 14 }}>+ Subir</Text></Pressable><Circle onPress={() => setFilter(true)}><Icon name="chart" size={20} color={t.text} /></Circle></View>
         </View>
         <SegTabs options={[['Semana', 'Semana'], ['Mes', 'Mes'], ['Año', 'Año']]} value={p} onChange={(v: any) => { setP(v); setOff(0); }} />
-        <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <View><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Pressable onPress={() => setOff(off - 1)} hitSlop={10} style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={16} color={t.muted} /></Pressable>
-              <Txt muted size={12}>{d.head}</Txt>
-              <Pressable onPress={() => off < 0 && setOff(off + 1)} hitSlop={10} style={{ opacity: off < 0 ? 1 : 0.25 }}><Icon name="chevron" size={16} color={t.muted} /></Pressable>
-            </View><Text style={{ color: t.text, fontSize: 32, ...H }}>{d.km}</Text></View>
-            <View style={{ alignItems: 'flex-end', gap: 6 }}><View style={{ backgroundColor: t.accentSoft, borderRadius: 12, paddingHorizontal: 10, height: 24, justifyContent: 'center' }}><Text style={{ color: t.accentText, fontSize: 12, fontFamily: ff('600') }}>{d.delta}</Text></View><Txt muted size={12}>{d.n}</Txt></View>
+        <View style={{ borderRadius: 26, overflow: 'hidden', padding: 20, gap: 14 }}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+            <Defs><LinearGradient id="hh" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} /><Stop offset="1" stopColor={mix(t.accent, '#000000', 0.5)} /></LinearGradient></Defs>
+            <Rect width="100%" height="100%" fill="url(#hh)" />
+            <SvgCircle cx="92%" cy="6%" r="90" fill="#FFFFFF" fillOpacity={0.1} />
+            <SvgCircle cx="80%" cy="112%" r="110" fill="#000000" fillOpacity={0.14} />
+          </Svg>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Pressable onPress={() => setOff(off - 1)} hitSlop={10} style={{ transform: [{ rotate: '180deg' }] }}><Icon name="chevron" size={18} color={t.onAccent} /></Pressable>
+                <Text style={{ color: t.onAccent, opacity: 0.9, fontSize: 13, fontFamily: ff('600'), letterSpacing: 0.4 }}>{String(d.head).toUpperCase()}</Text>
+                <Pressable onPress={() => off < 0 && setOff(off + 1)} hitSlop={10} style={{ opacity: off < 0 ? 1 : 0.3 }}><Icon name="chevron" size={18} color={t.onAccent} /></Pressable>
+              </View>
+              <Text style={{ color: t.onAccent, fontSize: 44, lineHeight: 50, ...H }}>{d.km}</Text>
+            </View>
+            <Text style={{ color: t.onAccent, opacity: 0.9, fontSize: 13, fontFamily: ff('600') }}>{d.n}</Text>
           </View>
+          <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={{ color: t.onAccent, fontSize: 12, fontFamily: ff('700') }}>{d.delta}</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 118, gap: 8 }}>
             {d.bars.map(([l, v], i) => (
               <View key={p + i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%', gap: 4 }}>
-                {v ? <Txt muted size={10}>{String(v).replace('.', ',')}</Txt> : null}
-                <View style={{ width: '100%', maxWidth: 40, height: Math.max(4, (v / max) * 76), borderRadius: 8, backgroundColor: i === d.cur ? t.accent : v ? (t.dark ? '#F5F5F5' : '#0A0A0A') : t.border }} />
-                <Text style={{ fontSize: 10, color: i === d.cur ? t.text : t.muted, fontFamily: ff(i === d.cur ? '700' : '400') }}>{l}</Text>
+                {v ? <Text style={{ color: t.onAccent, opacity: 0.9, fontSize: 10, fontFamily: ff('600') }}>{String(v).replace('.', ',')}</Text> : null}
+                <View style={{ width: '100%', maxWidth: 40, height: Math.max(5, (v / max) * 70), borderRadius: 8, backgroundColor: t.onAccent, opacity: v ? (i === d.cur ? 1 : 0.62) : 0.25 }} />
+                <Text style={{ fontSize: 10, color: t.onAccent, opacity: i === d.cur ? 1 : 0.75, fontFamily: ff(i === d.cur ? '700' : '400') }}>{l}</Text>
               </View>
             ))}
           </View>
-        </Card>
+        </View>
         <Section>Récords personales</Section>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {RECORDS.length === 0 ? <Txt muted>Cuando registres carreras, aquí verás tus récords.</Txt> : RECORDS.map(([k, v, w]) => <Card key={k} style={{ flex: 1, padding: 12 }}><Txt muted size={12}>{k}</Txt><Text style={{ color: t.text, fontSize: 18, ...H }}>{v}</Text><Txt muted size={11}>{w}</Txt></Card>)}
+          {RECORDS.length === 0 ? <Txt muted>Cuando registres carreras, aquí verás tus récords.</Txt> : RECORDS.map(([k, v, w]) => <View key={k} style={{ flex: 1, padding: 12, borderRadius: 18, backgroundColor: t.accentSoft, gap: 2 }}><Text style={{ color: t.accentText, fontSize: 10, fontFamily: ff('600'), letterSpacing: 0.6 }}>{k.toUpperCase()}</Text><Text style={{ color: t.text, fontSize: 20, ...H }}>{v}</Text><Txt muted size={11}>{w}</Txt></View>)}
         </View>
         <Pressable onPress={() => (s.plus ? navigation.navigate('Analisis') : navigation.navigate('Plus'))} style={{ backgroundColor: t.dark ? '#F5F5F5' : '#0A0A0A', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#E5192B', alignItems: 'center', justifyContent: 'center' }}><Icon name="flag" size={18} color="#fff" /></View>
@@ -55,15 +65,16 @@ export default function Historial({ navigation }: any) {
           {s.plus ? <Icon name="chevron" size={18} color={t.dark ? '#0A0A0A' : '#fff'} /> : <PlusChip />}
         </Pressable>
         <Section>Actividades recientes</Section>
-        <Card style={{ paddingVertical: 4 }}>
-          {list.map((r, i) => (
-            <Pressable key={r.id} onPress={() => navigation.navigate('Resumen', { a: { ...(r as any), title: r.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: t.border }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="run" size={18} color={t.accentText} /></View>
-              <View style={{ flex: 1 }}><Txt bold>{r.t}</Txt><Txt muted size={13}>{r.d}</Txt></View><Icon name="chevron" size={18} color={t.muted} />
+        <View style={{ gap: 10 }}>
+          {list.map((r: any) => (
+            <Pressable key={r.id} onPress={() => navigation.navigate('Resumen', { a: { ...r, title: r.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: t.card, borderRadius: 20, borderWidth: 1, borderColor: t.border }}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name={r.kind === 'bike' ? 'bike' : 'run'} size={22} color={t.onAccent} /></View>
+              <View style={{ flex: 1, gap: 1 }}><Txt bold>{r.t}</Txt><Txt muted size={12}>{r.when || r.d}</Txt></View>
+              <View style={{ alignItems: 'flex-end' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>{fmtKm(Number(r.km) || 0)} <Text style={{ fontSize: 12, color: t.muted, fontFamily: ff('400') }}>km</Text></Text><Txt muted size={12}>{r.time}</Txt></View>
             </Pressable>
           ))}
-          {list.length === 0 ? <Txt muted style={{ padding: 12 }}>{s.uploads.length ? 'No hay actividades con este filtro.' : 'No hay carreras guardadas. Graba una o pulsa “+ Subir”.'}</Txt> : null}
-        </Card>
+          {list.length === 0 ? <Card><Txt muted>{s.uploads.length ? 'No hay actividades con este filtro.' : 'No hay carreras guardadas. Graba una o pulsa “+ Subir”.'}</Txt></Card> : null}
+        </View>
       </Screen>
       <Sheet visible={filter} onClose={() => setFilter(false)} title="Filtrar actividades">
         <View style={{ flexDirection: 'row', gap: 8 }}>{(['Todas', 'Carrera', 'Series'] as const).map((m) => <Chip key={m} label={m} on={mode === m} onPress={() => { setMode(m); setFilter(false); }} />)}</View>
