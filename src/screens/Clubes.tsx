@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../icons';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { pickSmallPhoto } from '../photo';
 import { Club, Msg, Rank, createClub, join, leave, listClubs, listMsgs, myClubIds, myId, ranking, sendMsg, setClubPhoto, syncKm } from '../clubs';
 import { useApp } from '../theme';
@@ -48,6 +48,11 @@ export default function Clubes({ navigation, route }: any) {
     const id = setInterval(() => cargarChat(sel.id), 4000);
     return () => clearInterval(id);
   }, [sel?.id, vista, mine.join(',')]);
+  const invitar = async (c: Club) => {
+    const msg = `Únete a mi club «${c.name}» en Ritmo. Abre https://ritmo46.github.io/ritmo-app/ → Perfil → Explorar clubes y búscalo por su nombre.`;
+    try { await Share.share({ message: msg }); }
+    catch { try { await (navigator as any).clipboard.writeText(msg); setErr('Invitación copiada: pégala en WhatsApp.'); } catch {} }
+  };
   const enviar = async () => {
     if (!sel || !txt.trim()) return;
     const m = txt; setTxt('');
@@ -82,13 +87,15 @@ export default function Clubes({ navigation, route }: any) {
     setBusy(false);
   };
 
-  const list = tab === 'mis' ? all.filter((c) => mine.includes(c.id)) : all;
+  const [q, setQ] = useState('');
+  const list = (tab === 'mis' ? all.filter((c) => mine.includes(c.id)) : all).filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <View style={{ flex: 1 }}>
       <Screen>
         <Hdr nav={navigation} title="Clubes" right={<Pressable onPress={() => { setErr(''); setOpen(true); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 24 }}>+</Text></Pressable>} />
         <PageHero label="Clubes" big={String(mine.length)} unit={mine.length === 1 ? 'club' : 'clubes'} sub={`${all.length} en total · compite con tus amigos`} pic="people" action={{ label: 'Crear un club', onPress: () => { setErr(''); setOpen(true); } }} />
         <SegTabs options={[['mis', 'Mis clubes'], ['explorar', 'Explorar']]} value={tab} onChange={setTab} />
+        {tab === 'explorar' ? <Input label="Buscar club" value={q} onChangeText={setQ} placeholder="Nombre del club de tu amigo" /> : null}
         {err && !sel && !open ? <Card><Txt color="#DC2626" size={13}>{err}</Txt><Btn kind="ghost" label="Reintentar" onPress={load} style={{ height: 40, marginTop: 8 }} /></Card> : null}
         {loading ? <Txt muted style={{ textAlign: 'center', padding: 20 }}>Cargando clubes…</Txt> : null}
         {!loading && !err && list.length === 0 ? (
@@ -125,12 +132,13 @@ export default function Clubes({ navigation, route }: any) {
             </View>
           </View>
         ) : null}
+        {sel ? <Btn kind="ghost" label="Invitar amigos al club" onPress={() => invitar(sel)} style={{ height: 42 }} /> : null}
         {sel && mine.includes(sel.id) ? <SegTabs options={[['rank', 'Clasificación'], ['chat', 'Chat']]} value={vista} onChange={setVista} /> : null}
         {vista === 'chat' && sel && mine.includes(sel.id) ? (
           <View style={{ gap: 8 }}>
-            <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: t.dark ? '#0E1013' : '#EFEAE2', borderWidth: 1, borderColor: t.border }}>
+            <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: t.dark ? '#000000' : t.accentSoft, borderWidth: 1, borderColor: t.border }}>
               <ScrollView ref={chatRef} style={{ height: 340 }} contentContainerStyle={{ padding: 10, gap: 3 }} onContentSizeChange={() => chatRef.current?.scrollToEnd({ animated: false })}>
-                {msgs.length === 0 && !chatErr ? <View style={{ alignSelf: 'center', backgroundColor: t.dark ? '#1C2026' : '#FFF', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Txt muted size={13}>Aún no hay mensajes. ¡Escribe el primero!</Txt></View> : null}
+                {msgs.length === 0 && !chatErr ? <View style={{ alignSelf: 'center', backgroundColor: t.card, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Txt muted size={13}>Aún no hay mensajes. ¡Escribe el primero!</Txt></View> : null}
                 {msgs.map((m, i) => {
                   const yo = m.user_id === uid; const d = new Date(m.created_at); const pd = i ? new Date(msgs[i - 1].created_at) : null;
                   const newDay = !pd || pd.toDateString() !== d.toDateString(); const first = newDay || msgs[i - 1].user_id !== m.user_id;
@@ -138,14 +146,14 @@ export default function Clubes({ navigation, route }: any) {
                   const dayLabel = d.toDateString() === hoy.toDateString() ? 'Hoy' : d.toDateString() === ayer.toDateString() ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
                   const col = NAMEC[[...m.user_id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAMEC.length];
                   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-                  const bub = yo ? (t.dark ? '#0B5D4B' : '#D9FDD3') : (t.dark ? '#1F2329' : '#FFFFFF'); const fg = yo ? (t.dark ? '#E9EDEF' : '#111B21') : t.text;
+                  const bub = yo ? t.accent : t.card; const fg = yo ? t.onAccent : t.text;
                   return (
                     <View key={m.id}>
-                      {newDay ? <View style={{ alignSelf: 'center', backgroundColor: t.dark ? '#1C2026' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8 }}><Text style={{ color: t.muted, fontSize: 12, fontFamily: ff('600') }}>{dayLabel}</Text></View> : null}
+                      {newDay ? <View style={{ alignSelf: 'center', backgroundColor: t.card, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8 }}><Text style={{ color: t.muted, fontSize: 12, fontFamily: ff('600') }}>{dayLabel}</Text></View> : null}
                       <View style={{ alignSelf: yo ? 'flex-end' : 'flex-start', maxWidth: '82%', marginTop: first ? 6 : 0, backgroundColor: bub, borderRadius: 12, borderTopLeftRadius: !yo && first ? 2 : 12, borderTopRightRadius: yo && first ? 2 : 12, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 5 }}>
                         {!yo && first ? <Text style={{ color: col, fontSize: 12.5, fontFamily: ff('700'), marginBottom: 1 }}>{m.name}</Text> : null}
                         <Text style={{ color: fg, fontSize: 15, lineHeight: 20 }}>{m.text}<Text style={{ fontSize: 10, color: 'transparent' }}>{'  '}{hm}{yo ? ' ✓✓' : ''}</Text></Text>
-                        <Text style={{ position: 'absolute', right: 8, bottom: 4, fontSize: 10.5, color: yo ? (t.dark ? '#8FB9AE' : '#667781') : t.muted }}>{hm}{yo ? <Text style={{ color: '#53BDEB' }}> ✓✓</Text> : null}</Text>
+                        <Text style={{ position: 'absolute', right: 8, bottom: 4, fontSize: 10.5, color: yo ? t.onAccent : t.muted, opacity: yo ? 0.8 : 1 }}>{hm}{yo ? ' ✓✓' : ''}</Text>
                       </View>
                     </View>
                   );
