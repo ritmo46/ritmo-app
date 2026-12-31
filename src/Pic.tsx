@@ -95,6 +95,9 @@ const DR: Record<string, R> = {
   count: (c, d) => (<>
     <Circle cx={24} cy={24} r={20} fill={c} /><Path d="M14 25l7 7 13-15" {...S(d, 4.500)} />
   </>),
+  dice: (c, d) => (<>
+    <Rect x={6} y={6} width={36} height={36} rx={9} fill={c} />{[[15, 15], [33, 15], [24, 24], [15, 33], [33, 33]].map(([x, y]) => <Circle key={x + '' + y} cx={x} cy={y} r={3.200} fill={d} />)}
+  </>),
   // Logros
   b_first: (c, d) => DR.shoe(c, d),
   b_n10: (c, d) => (<>
