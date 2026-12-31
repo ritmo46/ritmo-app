@@ -30,3 +30,13 @@ export async function pickPhoto(opts: { camera?: boolean; square?: boolean } = {
     return r.canceled ? null : r.assets[0].uri;
   } catch { return null; }
 }
+
+// Foto hecha durante la carrera: la cámara (o la galería en la web), reducida a 640 px y guardada como data-URI.
+export async function takeRunPhoto(): Promise<string | null> {
+  const u = await pickPhoto({ camera: true });
+  if (!u) return null;
+  try {
+    const r = await IM.manipulateAsync(u, [{ resize: { width: 640 } }], { compress: 0.55, format: IM.SaveFormat.JPEG, base64: true });
+    return r.base64 ? `data:image/jpeg;base64,${r.base64}` : u;
+  } catch { return u; }
+}

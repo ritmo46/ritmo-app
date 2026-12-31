@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { RealMap } from '../RealMap';
 import { Icon } from '../icons';
 import { useApp } from '../theme';
@@ -21,6 +21,8 @@ export default function Resumen({ navigation, route }: any) {
   const a = route.params.a;
   const [title, setTitle] = useState(a.title); const [eff, setEff] = useState(a.eff || 'Normal');
   const [edit, setEdit] = useState(false); const [share, setShare] = useState(false); const [msg, setMsg] = useState(''); const [saved, setSaved] = useState(false); const [del, setDel] = useState(false); const [party, setParty] = useState(!!route.params.fresh); const [replay, setReplay] = useState(0);
+  const [shots, setShots] = useState<any[]>(a.shots || []); const [view, setView] = useState<number | null>(null);
+  const delShot = (i: number) => { const n = shots.filter((_, j) => j !== i); setShots(n); setView(null); set({ uploads: st.uploads.map((u: any) => (u.id === a.id ? { ...u, shots: n.length ? n : undefined } : u)) }); };
   const key = a.title + '|' + a.when; const photos: string[] = st.runPhotos[key] || [];
   const addPhoto = async () => { const u = await pickPhoto(); if (u) set({ runPhotos: { ...st.runPhotos, [key]: [...photos, u] } }); };
   const delPhoto = (i: number) => set({ runPhotos: { ...st.runPhotos, [key]: photos.filter((_, j) => j !== i) } });
@@ -43,10 +45,11 @@ export default function Resumen({ navigation, route }: any) {
   }, [share, sty]);
   return (
     <View style={{ flex: 1 }}>
+      <Modal visible={view !== null} transparent animationType="fade" onRequestClose={() => setView(null)}><Pressable onPress={() => setView(null)} style={{ flex: 1, backgroundColor: '#000D', alignItems: 'center', justifyContent: 'center', padding: 16, gap: 14 }}>{view !== null && shots[view] ? <><Image source={{ uri: shots[view].u }} style={{ width: '100%', maxWidth: 420, aspectRatio: 3 / 4, borderRadius: 20 }} resizeMode="cover" /><View style={{ flexDirection: 'row', gap: 10 }}><Btn kind="ghost" label="Quitar foto" onPress={() => delShot(view)} style={{ paddingHorizontal: 22 }} /><Btn label="Cerrar" onPress={() => setView(null)} style={{ paddingHorizontal: 22 }} /></View></> : null}</Pressable></Modal>
       <Screen>
         <Hdr nav={navigation} title="Resumen" center right={<Circle onPress={() => setShare(true)}><Icon name="chevron" size={18} color={t.text} /></Circle>} />
         <Txt muted size={13}>{a.when} · {title} · Esfuerzo: {eff}</Txt>
-        {a.route ? <><RealMap points={a.route} h={230} kind={a.kind} avatarSize={50} animate replayKey={replay} celebrate={replay > 0 || !!route.params.fresh} /><Pressable onPress={() => setReplay(replay + 1)} style={{ alignSelf: 'flex-end' }}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>↻ Repetir recorrido</Text></Pressable></> : null}
+        {a.route ? <><RealMap points={a.route} h={230} kind={a.kind} avatarSize={50} photoMarks={shots} onPhoto={setView} animate replayKey={replay} celebrate={replay > 0 || !!route.params.fresh} /><Pressable onPress={() => setReplay(replay + 1)} style={{ alignSelf: 'flex-end' }}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>↻ Repetir recorrido</Text></Pressable></> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>Fotos</Text><Pressable onPress={addPhoto}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>+ Añadir foto</Text></Pressable></View>
         {photos.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>{photos.map((u, i) => <Pressable key={u + i} onLongPress={() => delPhoto(i)} onPress={() => delPhoto(i)}><Image source={{ uri: u }} style={{ width: 120, height: 120, borderRadius: 14 }} /><View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: '#000A', borderRadius: 10, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 12 }}>✕</Text></View></Pressable>)}</ScrollView> : <Pressable onPress={addPhoto} style={{ height: 80, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Txt muted size={13}>Toca para subir una foto de tu carrera</Txt></Pressable>}
         <View style={{ flexDirection: 'row' }}>

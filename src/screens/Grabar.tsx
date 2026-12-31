@@ -10,6 +10,7 @@ import { buildGuide, newState, step, Guide, GState } from '../guide';
 import { motoStats } from '../moto';
 import { wxLabel, useWeather } from '../weather';
 import { Pic, WxPic } from '../Pic';
+import { takeRunPhoto } from '../photo';
 import { openDefaultMusic } from '../music';
 import { Icon } from '../icons';
 import { mix, useApp } from '../theme';
@@ -36,6 +37,7 @@ export default function Grabar({ navigation, route: nav }: any) {
   const guideRef = useRef<Guide | null>(null); const gst = useRef<GState>(newState());
   useEffect(() => { guideRef.current = guia ? buildGuide(guia) : null; gst.current = newState(); }, [nav?.params?.guia]);
   const [state, setState] = useState<'idle' | 'run' | 'pause'>('idle');
+  const [shots, setShots] = useState<{ u: string; latitude: number; longitude: number }[]>([]); const [shotMsg, setShotMsg] = useState('');
   const [secs, setSecs] = useState(0); const [meters, setMeters] = useState(0); const [gps, setGps] = useState<'on' | 'demo' | 'off'>('off');
   const { wx, status: wxStatus, place: wxPlace } = useWeather(here, s.city); const wx0 = useRef<any>(null); useEffect(() => { if (wx && state !== 'idle' && !wx0.current) wx0.current = wx; }, [wx, state]);
   const [curSp, setCurSp] = useState(0); const [maxSp, setMaxSp] = useState(0); const [musicMsg, setMusicMsg] = useState('');
@@ -81,13 +83,18 @@ export default function Grabar({ navigation, route: nav }: any) {
       });
     } catch { setGps('demo'); }
   };
+  const foto = async () => {
+    const at = here || route[route.length - 1]; if (!at) { setShotMsg('Espera a tener señal de GPS para guardar el sitio de la foto.'); return; }
+    setShotMsg(''); const u = await takeRunPhoto(); if (u) setShots((x) => [...x, { u, latitude: at.latitude, longitude: at.longitude }]);
+  };
   const finish = () => {
     sub.current?.remove(); sub.current = null;
     const now = new Date(); const when = `Hoy, ${p2(now.getHours())}:${p2(now.getMinutes())}`;
     const step = Math.max(1, Math.ceil(route.length / 600)); const rt = route.filter((_, i) => i % step === 0 || i === route.length - 1).map((q) => ({ latitude: +q.latitude.toFixed(6), longitude: +q.longitude.toFixed(6), t: q.t, sp: q.sp }));
-    const a: any = { id: 'r' + Date.now(), when, title: kind === 'run' ? 'Carrera' : kind === 'bike' ? 'Salida en bici' : 'Salida en moto', wx: wx0.current || wx || undefined, ms: kind === 'moto' && rt.length > 1 ? motoStats(rt, secs) : undefined, km: Math.round(km * 100) / 100, pace: kind === 'run' ? pace(secs, km) : `${(secs > 0 ? km / (secs / 3600) : 0).toFixed(1).replace('.', ',')} km/h`, time: secs >= 3600 ? fmt(secs) : fmt(secs).slice(3), kind, kudos: 0, secs, ts: Date.now(), splits: splits.current.length ? [...splits.current] : undefined, route: rt.length > 1 ? rt : undefined, real: gps === 'on' };
+    const a: any = { id: 'r' + Date.now(), when, title: kind === 'run' ? 'Carrera' : kind === 'bike' ? 'Salida en bici' : 'Salida en moto', wx: wx0.current || wx || undefined, ms: kind === 'moto' && rt.length > 1 ? motoStats(rt, secs) : undefined, km: Math.round(km * 100) / 100, pace: kind === 'run' ? pace(secs, km) : `${(secs > 0 ? km / (secs / 3600) : 0).toFixed(1).replace('.', ',')} km/h`, time: secs >= 3600 ? fmt(secs) : fmt(secs).slice(3), kind, kudos: 0, secs, ts: Date.now(), shots: shots.length ? shots : undefined, splits: splits.current.length ? [...splits.current] : undefined, route: rt.length > 1 ? rt : undefined, real: gps === 'on' };
     if (secs >= 5 && gps === 'on') saveActivity(s, set, { ...a, t: a.title, d: `${when} · ${String(a.km).replace('.', ',')} km · ${a.pace}` });
     splits.current = [];
+    setShots([]);
     setRoute([]);
     setState('idle'); setSecs(0); setMeters(0); setGps('off'); lastKm.current = 0; last.current = null;
     wx0.current = null; setCurSp(0); setMaxSp(0);
@@ -109,7 +116,8 @@ export default function Grabar({ navigation, route: nav }: any) {
           <View style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: gps === 'on' ? '#16A34A33' : t.card, borderWidth: 1, borderColor: gps === 'on' ? '#16A34A' : t.border, justifyContent: 'center' }}><Text style={{ color: gps === 'on' ? '#22C55E' : t.muted, fontFamily: ff('700'), fontSize: 12 }}>{gps === 'on' ? '● GPS' : gps === 'demo' ? '● Demo' : '○ GPS'}</Text></View>
         </View>
         <View style={{ borderRadius: 28, overflow: 'hidden' }}>
-          {guia && (gps === 'demo' || !here) ? <RealMap points={guia} h={260} kind={kind} avatarSize={40} moving={state === 'run'} /> : gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow guide={guia || []} moving={state === 'run'} />}
+          {guia && (gps === 'demo' || !here) ? <RealMap points={guia} h={260} kind={kind} avatarSize={40} moving={state === 'run'} /> : gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow guide={guia || []} moving={state === 'run'} photoMarks={shots} />}
+          {state !== 'idle' && gps === 'on' ? <Pressable onPress={foto} style={{ position: 'absolute', right: 12, bottom: 22, width: 52, height: 52, borderRadius: 26, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={24} color={t.onAccent} />{shots.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: t.text, fontSize: 11, fontFamily: ff('700') }}>{shots.length}</Text></View> : null}</Pressable> : null}
           <Pressable onPress={() => setMusic(true)} style={{ position: 'absolute', left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: playing ? t.accent : t.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name="music" size={20} color={playing ? t.onAccent : t.text} /></Pressable>
           <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ position: 'absolute', left: 12, top: 12, height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
         </View>
@@ -143,6 +151,7 @@ export default function Grabar({ navigation, route: nav }: any) {
             <Btn kind="ghost" label="Terminar" onPress={finish} style={{ flex: 1 }} />
           </View>
         )}
+        {shotMsg ? <Txt muted size={12}>{shotMsg}</Txt> : null}
         {gps === 'demo' ? <Txt muted size={12}>No se pudo usar tu ubicación (permiso denegado o GPS bloqueado en este navegador): se simula la distancia y esta prueba NO se guarda en tu historial. Abre la app instalada o la web en el navegador del móvil para usar el GPS real.</Txt> : null}
       </Screen>
       <Sheet visible={music} onClose={() => setMusic(false)} title="Música">

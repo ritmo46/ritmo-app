@@ -68,6 +68,6 @@ export function newRecords(all: Act[], a: Act): string[] {
     if (pr.length) out.push(pr[pr.length - 1]);
   }
   const b0 = badges(before), b1 = badges([...before, a]);
-  b1.forEach((b, i) => { if (b.done && !b0[i].done) out.push(`Insignia: ${b.icon} ${b.name}`); });
+  b1.forEach((b, i) => { if (b.done && !b0[i].done) out.push(`Insignia: ${b.name}`); });
   return out;
 }
