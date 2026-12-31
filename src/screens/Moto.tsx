@@ -6,7 +6,7 @@ import { RealMap } from '../RealMap';
 import { Stop } from '../moto';
 import { fetchWx, wxIcon, wxLabel, Wx } from '../weather';
 import { useApp } from '../theme';
-import { Btn, Card, H, Hdr, Screen, Section, Txt } from '../ui';
+import { Btn, Card, H, Hdr, Screen, Section, Txt, PageHero } from '../ui';
 import { Celebracion } from '../Celebracion';
 import { deleteActivity } from '../stats';
 
@@ -23,18 +23,14 @@ export default function MotoHome({ navigation }: any) {
   return (
     <Screen>
       <Hdr nav={navigation} title="Moto" center />
-      <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
-        <Moto size={96} />
-        <Btn label="Grabar una salida en moto" onPress={() => navigation.navigate('Main', { screen: 'Grabar', params: { kind: 'moto' } })} />
-      </Card>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {[['Salidas', String(list.length)], ['Kilómetros', f1(km)], ['Vel. máx.', top ? Math.round(top) + ' km/h' : '0 km/h']].map(([l, v]) => <Card key={l} style={{ flex: 1, padding: 12 }}><Txt muted size={12}>{l}</Txt><Text style={{ color: t.text, fontSize: 20, ...H }}>{v}</Text></Card>)}
-      </View>
+      <PageHero label="Moto" big={f1(km)} unit="km" sub={list.length ? `${list.length} ${list.length === 1 ? 'salida guardada' : 'salidas guardadas'}` : 'Aún no tienes salidas'} emoji={<View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Moto size={64} /></View>} stats={[['Salidas', String(list.length)], ['Kilómetros', f1(km)], ['Vel. máx.', top ? Math.round(top) + ' km/h' : '0 km/h']]} action={{ label: 'Grabar una salida en moto', onPress: () => navigation.navigate('Main', { screen: 'Grabar', params: { kind: 'moto' } }) }} />
       <Section>Mis salidas</Section>
       {list.length === 0 ? <Card><Txt muted>No hay salidas en moto guardadas. Cuando grabes una, aparecerá aquí con su velocidad máxima, paradas y el tiempo que hacía.</Txt></Card> : null}
       {list.map((a: any) => (
-        <Card key={a.id} onPress={() => navigation.navigate('MotoDetalle', { a: { ...a, title: a.t } })} style={{ gap: 4 }}>
-          <Txt bold>{a.t}</Txt><Txt muted size={13}>{a.when} · {f1(a.km)} km · máx. {Math.round(a.ms?.maxKmh || 0)} km/h</Txt>
+        <Card key={a.id} onPress={() => navigation.navigate('MotoDetalle', { a: { ...a, title: a.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>🏍️</Text></View>
+          <View style={{ flex: 1, gap: 2 }}><Txt bold>{a.t}</Txt><Txt muted size={13}>{a.when} · {f1(a.km)} km · máx. {Math.round(a.ms?.maxKmh || 0)} km/h</Txt></View>
+          <Text style={{ color: t.accent, fontSize: 18, ...H }}>{f1(a.km)}<Text style={{ fontSize: 11 }}> km</Text></Text>
         </Card>
       ))}
     </Screen>

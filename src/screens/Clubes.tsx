@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 import { pickSmallPhoto } from '../photo';
 import { Club, Msg, Rank, createClub, join, leave, listClubs, listMsgs, myClubIds, myId, ranking, sendMsg, setClubPhoto, syncKm } from '../clubs';
 import { useApp } from '../theme';
-import { Btn, Card, H, Hdr, Input, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
+import { Btn, Card, H, Hdr, Input, Screen, SegTabs, Sheet, Txt, ff, PageHero } from '../ui';
 
 const monthKm = (ups: any[]) => {
   const d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
@@ -85,6 +85,7 @@ export default function Clubes({ navigation, route }: any) {
     <View style={{ flex: 1 }}>
       <Screen>
         <Hdr nav={navigation} title="Clubes" right={<Pressable onPress={() => { setErr(''); setOpen(true); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 24 }}>+</Text></Pressable>} />
+        <PageHero label="Clubes" big={String(mine.length)} unit={mine.length === 1 ? 'club' : 'clubes'} sub={`${all.length} en total · compite con tus amigos`} emoji="👥" action={{ label: 'Crear un club', onPress: () => { setErr(''); setOpen(true); } }} />
         <SegTabs options={[['mis', 'Mis clubes'], ['explorar', 'Explorar']]} value={tab} onChange={setTab} />
         {err && !sel && !open ? <Card><Txt color="#DC2626" size={13}>{err}</Txt><Btn kind="ghost" label="Reintentar" onPress={load} style={{ height: 40, marginTop: 8 }} /></Card> : null}
         {loading ? <Txt muted style={{ textAlign: 'center', padding: 20 }}>Cargando clubes…</Txt> : null}
@@ -96,13 +97,13 @@ export default function Clubes({ navigation, route }: any) {
           </Card>
         ) : null}
         {list.map((c) => (
-          <Card key={c.id} onPress={() => abrir(c)} style={{ gap: 4 }}>
+          <Card key={c.id} onPress={() => abrir(c)} style={{ gap: 4, borderColor: mine.includes(c.id) ? t.accent : t.border, borderWidth: mine.includes(c.id) ? 1.5 : 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Foto c={c} size={48} accent={t.accent} soft={t.accentSoft} />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Txt bold>{c.name}</Txt>
-                  {mine.includes(c.id) ? <Txt size={12} color={t.accentText}>Miembro</Txt> : null}
+                  {mine.includes(c.id) ? <View style={{ backgroundColor: t.accentSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}><Txt size={11} bold color={t.accentText}>Miembro</Txt></View> : null}
                 </View>
                 {c.descr ? <Txt muted size={13}>{c.descr}</Txt> : null}
                 <Txt muted size={12}>{c.members} {c.members === 1 ? 'miembro' : 'miembros'}</Txt>

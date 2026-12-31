@@ -5,7 +5,7 @@ import { Icon } from '../icons';
 import { pickPhoto } from '../photo';
 import { useApp } from '../theme';
 import { saveActivity } from '../stats';
-import { Btn, Chip, Hdr, Input, Label, Screen, Txt, ff } from '../ui';
+import { Btn, Chip, Hdr, Input, Label, Screen, Txt, ff, PageHero } from '../ui';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const TIPOS: [string, 'run' | 'bike'][] = [['Carrera', 'run'], ['Bici', 'bike'], ['Caminata', 'run']];
@@ -72,6 +72,7 @@ export default function Subir({ navigation, route }: any) {
   return (
     <Screen>
       <Hdr nav={navigation} title="Subir actividad" center />
+      <PageHero label="Sube una actividad" sub="Importa un archivo GPX de tu reloj o escribe los datos a mano." emoji="📤" />
       <Txt muted size={13}>Añade un entrenamiento que hiciste con otro reloj o sin la app: importa un archivo GPX o escribe los datos a mano.</Txt>
       <Pressable onPress={importFile} style={{ borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.accent, backgroundColor: t.accentSoft, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name="routes" size={22} color={t.accentText} />

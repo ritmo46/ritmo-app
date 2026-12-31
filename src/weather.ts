@@ -19,13 +19,34 @@ export async function geocode(city: string): Promise<{ latitude: number; longitu
     const r = j.results?.[0]; return r ? { latitude: r.latitude, longitude: r.longitude } : null;
   } catch { return null; }
 }
-// Tiempo de tu posición GPS; si no hay GPS, el de la ciudad de tu perfil. Se actualiza cada 10 minutos.
+// Ubicación aproximada por IP (sirve cuando no hay GPS ni permiso). Sin clave.
+export async function ipLocate(): Promise<{ latitude: number; longitude: number; name?: string } | null> {
+  const tries: (() => Promise<any>)[] = [
+    async () => { const j = await (await fetch('https://ipapi.co/json/')).json(); return j.latitude ? { latitude: +j.latitude, longitude: +j.longitude, name: j.city } : null; },
+    async () => { const j = await (await fetch('https://get.geojs.io/v1/ip/geo.json')).json(); return j.latitude ? { latitude: +j.latitude, longitude: +j.longitude, name: j.city } : null; },
+  ];
+  for (const f of tries) { try { const r = await f(); if (r) return r; } catch {} }
+  return null;
+}
+// Nombre del sitio donde estás (BigDataCloud, sin clave).
+export async function placeName(lat: number, lon: number): Promise<string> {
+  try {
+    const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`)).json();
+    return j.city || j.locality || j.principalSubdivision || '';
+  } catch { return ''; }
+}
+// Tiempo del sitio donde está el móvil: GPS; si no hay, ubicación por IP; si tampoco, la ciudad del perfil.
+// Se actualiza cada 10 minutos.
 export function useWeather(pos: { latitude: number; longitude: number } | null, city = '') {
   const [wx, setWx] = useState<Wx | null>(null);
   const [status, setStatus] = useState<'none' | 'loading' | 'ok' | 'error'>('none');
   const [cityPos, setCityPos] = useState<{ latitude: number; longitude: number } | null>(null);
-  useEffect(() => { if (pos || !city.trim()) { setCityPos(null); return; } let off = false; geocode(city.trim()).then((p) => { if (!off) { setCityPos(p); if (!p) setStatus('error'); } }); return () => { off = true; }; }, [!!pos, city]);
-  const p = pos || cityPos;
+  const [ip, setIp] = useState<{ latitude: number; longitude: number; name?: string } | null>(null);
+  const [ipDone, setIpDone] = useState(false);
+  const [place, setPlace] = useState('');
+  useEffect(() => { if (pos || ipDone) return; let off = false; ipLocate().then((p) => { if (!off) { setIp(p); setIpDone(true); } }); return () => { off = true; }; }, [!!pos, ipDone]);
+  useEffect(() => { if (pos || !ipDone || ip || !city.trim()) { setCityPos(null); return; } let off = false; geocode(city.trim()).then((p) => { if (!off) { setCityPos(p); if (!p) setStatus('error'); } }); return () => { off = true; }; }, [!!pos, ipDone, !!ip, city]);
+  const p = pos || ip || cityPos;
   const la = p ? Math.round(p.latitude * 50) / 50 : null, lo = p ? Math.round(p.longitude * 50) / 50 : null;
   useEffect(() => {
     if (la === null || lo === null) return;
@@ -34,5 +55,10 @@ export function useWeather(pos: { latitude: number; longitude: number } | null, 
     go(); const id = setInterval(go, 10 * 60 * 1000);
     return () => { off = true; clearInterval(id); };
   }, [la, lo]);
-  return { wx, status, byCity: !pos && !!cityPos };
+  useEffect(() => {
+    if (la === null || lo === null) { setPlace(''); return; }
+    let off = false; placeName(la, lo).then((n) => { if (!off) setPlace(n || (!pos && ip?.name) || (!pos && !ip ? city : '') || ''); });
+    return () => { off = true; };
+  }, [la, lo]);
+  return { wx, status, byCity: !pos && !ip && !!cityPos, place, approx: !pos && !!ip };
 }

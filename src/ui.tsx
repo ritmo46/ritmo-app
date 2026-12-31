@@ -57,10 +57,11 @@ export function Input(p: TextInputProps & { label: string; error?: string }) {
     </View>
   );
 }
-export function Row({ title, sub, right, onPress, last }: { title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; last?: boolean }) {
+export function Row({ title, sub, right, onPress, last, emoji }: { title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; last?: boolean; emoji?: string }) {
   const { t } = useApp();
   return (
     <Pressable onPress={onPress} style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.border }}>
+      {emoji ? <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 19 }}>{emoji}</Text></View> : null}
       <View style={{ flex: 1 }}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{title}</Text>{sub ? <Text style={{ color: t.muted, fontSize: 13 }}>{sub}</Text> : null}</View>
       {right}
     </Pressable>
@@ -146,5 +147,25 @@ export function Hero({ children, style, dark }: { children: React.ReactNode; sty
       </Svg>
       {children}
     </View>
+  );
+}
+
+// Cabecera con degradado para las pantallas interiores: etiqueta, número grande, texto y tarjetitas.
+export function PageHero({ label, big, unit, sub, emoji, stats, action, children, dark }: { label: string; big?: string; unit?: string; sub?: string; emoji?: React.ReactNode; stats?: [string, string][]; action?: { label: string; onPress: () => void }; children?: React.ReactNode; dark?: boolean }) {
+  const { t } = useApp(); const fg = dark ? '#FFFFFF' : t.onAccent;
+  return (
+    <Hero dark={dark}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: fg, opacity: 0.85, fontSize: 12, letterSpacing: 0.8, fontFamily: ff('600') }}>{label.toUpperCase()}</Text>
+          {big ? <Text style={{ color: fg, fontSize: 44, lineHeight: 50, ...H }}>{big}{unit ? <Text style={{ fontSize: 18, opacity: 0.85 }}> {unit}</Text> : null}</Text> : null}
+          {sub ? <Text style={{ color: fg, opacity: 0.9, fontSize: 13 }}>{sub}</Text> : null}
+        </View>
+        {typeof emoji === 'string' ? <Text style={{ fontSize: 54 }}>{emoji}</Text> : emoji}
+      </View>
+      {stats ? <View style={{ flexDirection: 'row', gap: 8 }}>{stats.map(([l, v]) => <View key={l} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 10, gap: 2 }}><Text style={{ color: fg, opacity: 0.85, fontSize: 11, fontFamily: ff('600') }}>{l}</Text><Text style={{ color: fg, fontSize: 18, ...H }}>{v}</Text></View>)}</View> : null}
+      {children}
+      {action ? <Pressable onPress={action.onPress} style={{ height: 46, borderRadius: 23, backgroundColor: fg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: dark ? '#0A0A0A' : t.accent, fontSize: 15, fontFamily: ff('700') }}>{action.label}</Text></Pressable> : null}
+    </Hero>
   );
 }
