@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { AvatarFace, Bike, Moto, Runner } from '../Avatar';
 import { Image } from 'react-native';
+import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Icon } from '../icons';
-import { useApp } from '../theme';
+import { mix, useApp } from '../theme';
 import { badges } from '../logros';
 import { RANGOS, kmOf, rankOf } from '../rangos';
 import { RankBadge } from '../RankBadge';
@@ -23,18 +24,28 @@ export default function Perfil({ navigation }: any) {
           <Circle onPress={() => navigation.navigate('Tiempo')}><Icon name="run" size={20} color={t.text} /></Circle>
           <Text style={{ color: t.text, fontSize: 28, ...H }}>Perfil</Text>
         </View>
-        <Card style={{ gap: 14 }}>
+        <View style={{ borderRadius: 28, overflow: 'hidden', padding: 20, gap: 16 }}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+            <Defs><LinearGradient id="pf" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} /><Stop offset="1" stopColor={mix(t.accent, '#000000', 0.5)} /></LinearGradient></Defs>
+            <Rect width="100%" height="100%" fill="url(#pf)" />
+            <SvgCircle cx="92%" cy="4%" r="100" fill="#FFFFFF" fillOpacity={0.1} />
+            <SvgCircle cx="70%" cy="115%" r="120" fill="#000000" fillOpacity={0.14} />
+          </Svg>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 3, borderColor: t.accent, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 80, height: 80 }} /> : (s.avatarKind === 'moto' ? <Moto size={60} /> : s.avatarKind === 'bike' ? <Bike size={60} /> : <Runner size={66} />)}</View>
-            <View style={{ flex: 1, gap: 2 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.text, fontSize: 22, ...H }}>{s.fullName || s.name}</Text>{s.plus ? <PlusChip /> : null}</View><Txt muted size={13}>@{(s.fullName || s.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')}{s.city ? ' · ' + s.city : ''}</Txt><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><RankBadge kind={dep} tier={rk.i} size={22} /><Txt size={12} color={t.accentText} bold>{rk.name} · {RANGOS[dep].n}</Txt></View></View>
+            <View style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: '#FFFFFF', backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{s.photo ? <Image source={{ uri: s.photo }} style={{ width: 80, height: 80 }} /> : (s.avatarKind === 'moto' ? <Moto size={60} /> : s.avatarKind === 'bike' ? <Bike size={60} /> : <Runner size={66} />)}</View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: t.onAccent, fontSize: 24, ...H }}>{s.fullName || s.name}</Text>{s.plus ? <PlusChip /> : null}</View>
+              <Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 13 }}>@{(s.fullName || s.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')}{s.city ? ' · ' + s.city : ''}</Text>
+            </View>
           </View>
-          <Btn kind="ghost" label="Editar avatar y perfil" onPress={() => navigation.navigate('Avatar')} style={{ height: 44 }} />
-        </Card>
-        <View style={{ flexDirection: 'row' }}>{[[String(s.uploads.filter((r: any) => r.kind !== 'moto').length), 'carreras'], [s.uploads.filter((r: any) => r.kind !== 'moto').reduce((a: number, r: any) => a + (r.km || 0), 0).toFixed(1).replace('.', ','), 'km totales'], ['0', 'seguidores'], ['0', 'siguiendo']].map(([v, l]) => <View key={l} style={{ flex: 1, alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>{v}</Text><Txt muted size={11}>{l}</Txt></View>)}</View>
+          <Pressable onPress={() => navigation.navigate('Rangos')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingVertical: 5, paddingLeft: 6, paddingRight: 14 }}><RankBadge kind={dep} tier={rk.i} size={26} /><Text style={{ color: t.onAccent, fontSize: 13, fontFamily: ff('700') }}>{rk.name}</Text></Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{[[String(s.uploads.filter((r: any) => r.kind !== 'moto').length), 'carreras'], [s.uploads.filter((r: any) => r.kind !== 'moto').reduce((a: number, r: any) => a + (r.km || 0), 0).toFixed(1).replace('.', ','), 'km totales'], ['0', 'seguidores'], ['0', 'siguiendo']].map(([v, l]) => <View key={l} style={{ flex: 1, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingVertical: 10 }}><Text style={{ color: t.onAccent, fontSize: 18, ...H }}>{v}</Text><Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 11 }}>{l}</Text></View>)}</View>
+          <Pressable onPress={() => navigation.navigate('Avatar')} style={{ height: 44, borderRadius: 22, backgroundColor: t.onAccent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.accent, fontFamily: ff('700'), fontSize: 15 }}>Editar avatar y perfil</Text></Pressable>
+        </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Section>Mis clubes</Section><Pressable onPress={() => navigation.navigate('Clubes')}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Explorar clubes</Text></Pressable></View>
         <Card style={{ paddingVertical: 4 }}>
           {mine.length === 0 ? <Txt muted style={{ padding: 12 }}>No estás en ningún club.</Txt> : null}
-          {mine.map((c, i) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: i ? t.card : t.accent, borderWidth: i ? 1 : 0, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i ? t.text : t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
+          {mine.map((c, i) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < mine.length - 1 ? 1 : 0, borderBottomColor: t.border }}><View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.muted} /></Pressable>)}
         </Card>
         <Card style={{ paddingVertical: 2 }}>
           <Row title="Mis rangos" right={<><RankBadge kind={dep} tier={rk.i} size={22} /><Txt color={t.accentText} size={13}>{rk.name}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Rangos')} />
