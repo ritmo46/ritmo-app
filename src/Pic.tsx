@@ -69,6 +69,32 @@ const DR: Record<string, R> = {
     <Circle cx={10} cy={38} r={5.500} fill={c} /><Circle cx={10} cy={38} r={2} fill={d} />
     <Path d="M38 4a6 6 0 0 1 6 6c0 4.500-6 11-6 11s-6-6.500-6-11a6 6 0 0 1 6-6z" fill={c} /><Circle cx={38} cy={10} r={2.200} fill={d} />
   </>),
+  gear: (c, d) => (<>
+    <Path d={Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4; const f = (r: number, o: number) => `${(24 + r * Math.cos(a + o)).toFixed(1)} ${(24 + r * Math.sin(a + o)).toFixed(1)}`; return `${i ? 'L' : 'M'}${f(21, -0.2)}L${f(21, 0.2)}L${f(16, 0.32)}L${f(16, 0.46)}`; }).join('') + 'Z'} fill={c} />
+    <Circle cx={24} cy={24} r={16} fill={c} /><Circle cx={24} cy={24} r={7} fill={d} />
+  </>),
+  moon: (c, d) => (<>
+    <Path d="M34 6A19 19 0 1 0 42 34 15 15 0 0 1 34 6z" fill={c} /><Circle cx={30} cy={18} r={1.800} fill={d} /><Circle cx={22} cy={30} r={2.500} fill={d} opacity={0.7} /><Path d={star(40, 12, 3.500, 1.400)} fill={c} />
+  </>),
+  mic: (c, d) => (<>
+    <Rect x={16} y={3} width={16} height={26} rx={8} fill={c} /><Path d="M9 22a15 15 0 0 0 30 0M24 37v7M17 44h14" {...S(c, 3.400)} /><Path d="M20 11h8M20 16h8M20 21h8" stroke={d} strokeWidth={1.800} strokeLinecap="round" opacity={0.6} />
+  </>),
+  ruler: (c, d) => (<>
+    <Rect x={2} y={14} width={44} height={20} rx={4} fill={c} transform="rotate(-20 24 24)" />
+    <G transform="rotate(-20 24 24)">{[8, 14, 20, 26, 32, 38].map((x, i) => <Path key={x} d={`M${x} 14v${i % 2 ? 6 : 9}`} stroke={d} strokeWidth={2} strokeLinecap="round" />)}</G>
+  </>),
+  cloud: (c, d) => (<>
+    <Path d="M13 38h22a9 9 0 0 0 1.500-17.900A12.500 12.500 0 0 0 12.500 17 10.500 10.500 0 0 0 13 38z" fill={c} /><Path d="M24 33V21M18.500 26.500L24 21l5.500 5.500" {...S(d, 3)} />
+  </>),
+  sos: (c, d) => (<>
+    <Path d="M24 3l17 6v13c0 11-7.500 19-17 23C14.500 41 7 33 7 22V9z" fill={c} /><Path d="M24 14v12" {...S(d, 4)} /><Circle cx={24} cy={33} r={2.600} fill={d} />
+  </>),
+  clock: (c, d) => (<>
+    <Circle cx={24} cy={24} r={20} fill={c} /><Circle cx={24} cy={24} r={16} {...S(d, 1.600)} opacity={0.5} /><Path d="M24 12v12l8 5" {...S(d, 3.200)} />
+  </>),
+  count: (c, d) => (<>
+    <Circle cx={24} cy={24} r={20} fill={c} /><Path d="M14 25l7 7 13-15" {...S(d, 4.500)} />
+  </>),
   // Logros
   b_first: (c, d) => DR.shoe(c, d),
   b_n10: (c, d) => (<>

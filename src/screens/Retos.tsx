@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Goal, IDEAS, PERIODOS, SPORTS, Sport, TIPOS, fmtVal, history, info, periodLabel, unitOf } from '../retos';
 import { useApp } from '../theme';
-import { Bar, Btn, Card, Chip, H, Hdr, Input, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
+import { Bar, Btn, Card, Chip, H, Hdr, Input, PageHero, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
+import { Pic } from '../Pic';
 
 const DAY = 86400000;
 const dmy = (ts: number) => { const d = new Date(ts); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
 const parse = (v: string) => { const m = v.trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return NaN; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 ? d.getTime() : NaN; };
 const COL = { ok: '#16A34A', justo: '#EAB308', atrasado: '#DC2626', fallado: '#6B7280', futuro: '#6B7280', hecho: '' } as any;
+const PICS: Record<string, string> = { km: 'route', salidas: 'count', larga: 'b_t500', tiempo: 'clock', racha: 'b_n50' };
 const LAB = { ok: 'Vas bien', justo: 'Vas justo', atrasado: 'Vas atrasado', fallado: 'No conseguido', futuro: 'Empieza pronto', hecho: '¡Conseguido!' } as any;
 
 export default function Retos({ navigation }: any) {
@@ -44,8 +46,9 @@ export default function Retos({ navigation }: any) {
     const u = unitOf(g.type), hecho = i.state === 'hecho', hist = history(s.uploads, g);
     const c = hecho ? t.accent : COL[i.state];
     return (
-      <Card key={g.id} style={{ gap: 10, borderColor: hecho ? t.accent : t.border }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+      <Card key={g.id} style={{ gap: 10, borderRadius: 24, borderColor: hecho ? t.accent : t.border, borderWidth: hecho ? 2 : 1, backgroundColor: hecho ? t.accentSoft : t.card }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: hecho ? t.accent : t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name={PICS[g.type] || 'route'} size={28} c={hecho ? t.onAccent : t.accent} d={hecho ? t.accent : t.accentSoft} /></View>
           <View style={{ flex: 1 }}><Txt bold size={16}>{g.t}</Txt><Txt muted size={12}>{periodLabel(g)} · {SPORTS.find((x) => x[0] === g.sport)?.[1] || 'Todo'}</Txt></View>
           <View style={{ backgroundColor: hecho ? t.accentSoft : t.border, borderRadius: 10, paddingHorizontal: 9, height: 22, justifyContent: 'center' }}><Text style={{ fontSize: 11, color: c, fontFamily: ff('700') }}>{LAB[i.state]}</Text></View>
         </View>
@@ -54,7 +57,7 @@ export default function Retos({ navigation }: any) {
           <Txt muted size={14}>de {fmtVal(g.goal, g.type)} {u}</Txt>
           <View style={{ flex: 1 }} /><Text style={{ color: c, fontSize: 18, fontFamily: ff('700') }}>{Math.round(i.pct)} %</Text>
         </View>
-        <Bar pct={i.pct} h={10} color={c || t.accent} />
+        <Bar pct={i.pct} h={12} color={c || t.accent} />
         {hecho ? <Txt size={13} color={t.accentText} bold>¡Reto conseguido! {g.period !== 'custom' ? 'Se reinicia con el siguiente periodo.' : ''}</Txt> : i.state === 'fallado' ? <Txt muted size={13}>El plazo terminó antes de llegar a la meta.</Txt> : (
           <Txt muted size={13}>Te faltan {fmtVal(i.left, g.type)} {u}{i.days ? ` · ${i.days} ${i.days === 1 ? 'día' : 'días'}` : ''}{i.days > 1 && (g.type === 'km' || g.type === 'tiempo') ? ` · unos ${fmtVal(i.need, g.type)} ${u} al día` : ''}</Txt>
         )}
@@ -70,9 +73,9 @@ export default function Retos({ navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <Hdr nav={navigation} title="Retos" right={<Pressable onPress={() => abrir()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 24 }}>+</Text></Pressable>} />
+        <Hdr nav={navigation} title="Retos" />
+        <PageHero label="Tus retos" big={String(act.length)} unit={act.length === 1 ? 'activo' : 'activos'} sub={act.length ? (doneNow ? `${doneNow} conseguido${doneNow === 1 ? '' : 's'} ahora mismo` : 'Sigue sumando para conseguirlos') : 'Crea tu primer reto'} pic="trophy" stats={[['En curso', String(act.length - doneNow)], ['Conseguidos', String(doneNow)], ['Terminados', String(his.length)]]} action={{ label: 'Nuevo reto', onPress: () => abrir() }} />
         <SegTabs options={[['act', `Activos${act.length ? ' · ' + act.length : ''}`], ['his', 'Historial']]} value={tab} onChange={setTab} />
-        {tab === 'act' && act.length ? <Card style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}><View style={{ alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 26, ...H }}>{act.length}</Text><Txt muted size={12}>activos</Txt></View><View style={{ alignItems: 'center' }}><Text style={{ color: t.accent, fontSize: 26, ...H }}>{doneNow}</Text><Txt muted size={12}>conseguidos</Txt></View><View style={{ alignItems: 'center' }}><Text style={{ color: t.text, fontSize: 26, ...H }}>{act.length - doneNow}</Text><Txt muted size={12}>en curso</Txt></View></Card> : null}
         {tab === 'act' ? (
           <>
             {act.map(card)}
@@ -85,7 +88,7 @@ export default function Retos({ navigation }: any) {
             ) : null}
           </>
         ) : (his.length ? his.map(card) : <Card><Txt muted>Aquí aparecerán los retos con fechas que ya hayan terminado, conseguidos o no.</Txt></Card>)}
-        <Card style={{ gap: 4 }}><Txt bold>Retos con amigos</Txt><Txt muted size={13}>Únete a un club y compite en la clasificación de km del mes.</Txt><Btn kind="ghost" label="Ver clubes" onPress={() => navigation.navigate('Clubes')} style={{ height: 40, marginTop: 6 }} /></Card>
+        <Card style={{ gap: 4 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name="people" size={28} /></View><Txt bold>Retos con amigos</Txt></View><Txt muted size={13}>Únete a un club y compite en la clasificación de km del mes.</Txt><Btn kind="ghost" label="Ver clubes" onPress={() => navigation.navigate('Clubes')} style={{ height: 40, marginTop: 6 }} /></Card>
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title={edit ? 'Editar reto' : 'Nuevo reto'}>
         <Input label="Nombre (opcional)" value={name} onChangeText={setName} placeholder="Ej. Mi reto de enero" />
