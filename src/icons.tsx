@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   gear: 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   mic: 'M5 11a7 7 0 0 0 14 0M12 18v3',
   flag: 'M6 21V4M6 5h12l-3 4 3 4H6',
+  sun: 'M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800',
 };
 export type IconName = keyof typeof P | 'record';
 export function Icon({ name, size = 24, color = '#fff', sw = 1.8, fill }: { name: IconName; size?: number; color?: string; sw?: number; fill?: string }) {
@@ -24,6 +25,7 @@ export function Icon({ name, size = 24, color = '#fff', sw = 1.8, fill }: { name
       {name === 'record' ? <><Circle cx="12" cy="12" r="8" stroke={color} strokeWidth={2} /><Circle cx="12" cy="12" r="3.5" fill={color} stroke="none" /></> : null}
       {name === 'routes' ? <><Circle cx="6" cy="18" r="2" /><Circle cx="18" cy="6" r="2" /></> : null}
       {name === 'user' ? <Circle cx="12" cy="8" r="4" /> : null}
+      {name === 'sun' ? <Circle cx="12" cy="12" r="4" /> : null}
       {name === 'gear' ? <Circle cx="12" cy="12" r="3" /> : null}
       {name === 'run' ? <Circle cx="14" cy="4.5" r="2" /> : null}
       {name === 'bike' ? <><Circle cx="6" cy="17" r="3.5" /><Circle cx="18" cy="17" r="3.5" /></> : null}

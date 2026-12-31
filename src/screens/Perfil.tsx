@@ -22,7 +22,7 @@ export default function Perfil({ navigation }: any) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Circle onPress={() => navigation.navigate('Ajustes')}><Icon name="gear" size={20} color={t.text} /></Circle>
           <Circle onPress={() => navigation.navigate('Retos')}><Icon name="flag" size={20} color={t.text} /></Circle>
-          <Circle onPress={() => navigation.navigate('Tiempo')}><Icon name="run" size={20} color={t.text} /></Circle>
+          <Circle onPress={() => navigation.navigate('Tiempo')}><Icon name="sun" size={20} color={t.text} /></Circle>
           <Text style={{ color: t.text, fontSize: 28, ...H }}>Perfil</Text>
         </View>
         <View style={{ borderRadius: 28, overflow: 'hidden', padding: 20, gap: 16 }}>
