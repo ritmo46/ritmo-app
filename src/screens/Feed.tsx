@@ -26,6 +26,7 @@ export default function Feed({ navigation }: any) {
     <Screen>
       <Hdr nav={navigation} title="Amigos" center />
       <PageHero label="Tus clubes" big={String((list || []).length)} unit={(list || []).length === 1 ? 'actividad' : 'actividades'} sub="Lo último de la gente de tus clubes. Dales kudos." pic="people" />
+      <Btn kind="ghost" label="Buscar personas a las que seguir" onPress={() => navigation.navigate('Personas')} style={{ height: 44 }} />
       {err ? <Card style={{ gap: 8 }}><Txt color="#DC2626" size={13}>{err}</Txt><Btn kind="ghost" label="Reintentar" onPress={load} style={{ height: 40 }} /></Card> : null}
       {list === null ? <Txt muted style={{ textAlign: 'center', padding: 20 }}>Cargando…</Txt> : null}
       {list && !err && list.length === 0 ? (

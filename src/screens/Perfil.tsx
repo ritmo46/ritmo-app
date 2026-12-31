@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { counts } from '../social';
 import { Pressable, Text, View } from 'react-native';
 import { AvatarFace, Bike, Moto, Runner } from '../Avatar';
 import { Image } from 'react-native';
@@ -15,6 +17,8 @@ export default function Perfil({ navigation }: any) {
   const { t, s, set } = useApp();
   const [explore, setExplore] = useState(false); const [priv, setPriv] = useState(false); const [club, setClub] = useState<string | null>(null);
   const mine: any[] = (s.clubs || []).map((x: string) => { const [id, ...r] = x.split('|'); const n = r.join('|') || 'Club'; return { id, n, ini: n.slice(0, 2).toUpperCase(), info: 'Ver clasificación' }; });
+  const [cnt, setCnt] = useState<{ followers: number; following: number } | null>(null);
+  useFocusEffect(useCallback(() => { counts().then(setCnt).catch(() => setCnt(null)); }, []));
   const pv = s.priv; const dep = (s.avatarKind || 'run') as 'run' | 'bike' | 'moto'; const rk = rankOf(kmOf(s.uploads, dep), dep);
   return (
     <View style={{ flex: 1 }}>
@@ -40,7 +44,7 @@ export default function Perfil({ navigation }: any) {
             </View>
           </View>
           <Pressable onPress={() => navigation.navigate('Rangos')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingVertical: 5, paddingLeft: 6, paddingRight: 14 }}><RankBadge kind={dep} tier={rk.i} size={26} /><Text style={{ color: t.onAccent, fontSize: 13, fontFamily: ff('700') }}>{rk.name}</Text></Pressable>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{[[String(s.uploads.filter((r: any) => r.kind !== 'moto').length), 'carreras'], [s.uploads.filter((r: any) => r.kind !== 'moto').reduce((a: number, r: any) => a + (r.km || 0), 0).toFixed(1).replace('.', ','), 'km totales'], ['0', 'seguidores'], ['0', 'siguiendo']].map(([v, l]) => <View key={l} style={{ flex: 1, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingVertical: 10 }}><Text style={{ color: t.onAccent, fontSize: 18, ...H }}>{v}</Text><Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 11 }}>{l}</Text></View>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{[[String(s.uploads.filter((r: any) => r.kind !== 'moto').length), 'carreras'], [s.uploads.filter((r: any) => r.kind !== 'moto').reduce((a: number, r: any) => a + (r.km || 0), 0).toFixed(1).replace('.', ','), 'km totales'], [cnt ? String(cnt.followers) : '–', 'seguidores'], [cnt ? String(cnt.following) : '–', 'siguiendo']].map(([v, l]) => <Pressable key={l} onPress={() => (l === 'seguidores' || l === 'siguiendo') && navigation.navigate('Personas', { tab: l })} style={{ flex: 1, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingVertical: 10 }}><Text style={{ color: t.onAccent, fontSize: 18, ...H }}>{v}</Text><Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 11 }}>{l}</Text></Pressable>)}</View>
           <Pressable onPress={() => navigation.navigate('Avatar')} style={{ height: 44, borderRadius: 22, backgroundColor: t.onAccent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.accent, fontFamily: ff('700'), fontSize: 15 }}>Editar avatar y perfil</Text></Pressable>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Section>Mis clubes</Section><Pressable onPress={() => navigation.navigate('Clubes')}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Explorar clubes</Text></Pressable></View>
@@ -48,6 +52,7 @@ export default function Perfil({ navigation }: any) {
         {mine.map((c) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: t.accentSoft, borderWidth: 1, borderColor: t.accent }}><View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 17, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.accentText} /></Pressable>)}
         <Card style={{ paddingVertical: 2 }}>
           <Row pic="medal" title="Mis rangos" right={<><RankBadge kind={dep} tier={rk.i} size={22} /><Txt color={t.accentText} size={13}>{rk.name}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Rangos')} />
+          <Row pic="people" title="Buscar personas" right={<Icon name="chevron" size={18} color={t.muted} />} onPress={() => navigation.navigate('Personas')} />
           <Row pic="people" title="Actividad de amigos" right={<Icon name="chevron" size={18} color={t.muted} />} onPress={() => navigation.navigate('Feed')} />
           <Row pic="year" title="Tu año en Ritmo" right={<><Txt color={t.accentText} size={13}>{new Date().getFullYear()}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Anio')} />
           <Row pic="trophy" title="Récords y logros" right={<><Txt color={t.accentText} size={13}>{badges(s.uploads).filter((b) => b.done).length}/{badges(s.uploads).length}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Logros')} />

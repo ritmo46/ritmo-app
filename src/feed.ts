@@ -4,8 +4,8 @@ import { api, myClubIds, myId } from './clubs';
 export type FeedItem = { id: number; user_id: string; name: string; kind: string; title: string; km: number; time: string; created_at: string; kudos: number; mine: boolean };
 
 // Publica una actividad nueva para los miembros de tus clubes. Silencioso si no hay servidor o no estás en clubes.
-export async function postFeed(a: { kind: string; t?: string; title?: string; km: number; time: string }, who: string) {
-  try { if (!(await myClubIds()).length) return; await api('feed', 'POST', { name: who, kind: a.kind, title: a.t || a.title || 'Actividad', km: Math.round(a.km * 100) / 100, time: a.time }); } catch {}
+export async function postFeed(a: { kind: string; t?: string; title?: string; km: number; time: string }, who: string, social = false) {
+  try { if (!social && !(await myClubIds()).length) return; await api('feed', 'POST', { name: who, kind: a.kind, title: a.t || a.title || 'Actividad', km: Math.round(a.km * 100) / 100, time: a.time }); } catch {}
 }
 export async function listFeed(): Promise<FeedItem[]> {
   const uid = await myId();
