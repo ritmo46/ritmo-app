@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon } from '../icons';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { pickSmallPhoto } from '../photo';
 import { Club, Msg, Rank, createClub, join, leave, listClubs, listMsgs, myClubIds, myId, ranking, sendMsg, setClubPhoto, syncKm } from '../clubs';
 import { useApp } from '../theme';
 import { Btn, Card, H, Hdr, Input, Screen, SegTabs, Sheet, Txt, ff, PageHero } from '../ui';
 
+const NAMEC = ['#E5192B', '#2563EB', '#16A34A', '#EA580C', '#9333EA', '#0891B2', '#CA8A04', '#DB2777'];
 const monthKm = (ups: any[]) => {
   const d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   return (ups || []).filter((r) => r.kind !== 'moto' && (r.ts || 0) >= a).reduce((x, r) => x + (r.km || 0), 0);
@@ -22,7 +24,7 @@ export default function Clubes({ navigation, route }: any) {
   const [all, setAll] = useState<Club[]>([]); const [mine, setMine] = useState<string[]>([]);
   const [loading, setLoading] = useState(true); const [err, setErr] = useState('');
   const [sel, setSel] = useState<Club | null>(null); const [rank, setRank] = useState<Rank[]>([]); const [uid, setUid] = useState('');
-  const [vista, setVista] = useState<'rank' | 'chat'>('rank'); const [msgs, setMsgs] = useState<Msg[]>([]); const [txt, setTxt] = useState(''); const [chatErr, setChatErr] = useState('');
+  const chatRef = useRef<any>(null); const [vista, setVista] = useState<'rank' | 'chat'>('rank'); const [msgs, setMsgs] = useState<Msg[]>([]); const [txt, setTxt] = useState(''); const [chatErr, setChatErr] = useState('');
   const [open, setOpen] = useState(false); const [name, setName] = useState(''); const [descr, setDescr] = useState(''); const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -126,22 +128,34 @@ export default function Clubes({ navigation, route }: any) {
         {sel && mine.includes(sel.id) ? <SegTabs options={[['rank', 'Clasificación'], ['chat', 'Chat']]} value={vista} onChange={setVista} /> : null}
         {vista === 'chat' && sel && mine.includes(sel.id) ? (
           <View style={{ gap: 8 }}>
-            <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 6 }}>
-              {msgs.length === 0 && !chatErr ? <Txt muted size={13}>Aún no hay mensajes. ¡Escribe el primero!</Txt> : null}
-              {msgs.map((m) => {
-                const yo = m.user_id === uid;
-                return (
-                  <View key={m.id} style={{ alignSelf: yo ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: yo ? t.accent : t.input, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }}>
-                    {!yo ? <Text style={{ color: t.accentText, fontSize: 11, fontFamily: ff('700') }}>{m.name}</Text> : null}
-                    <Text style={{ color: yo ? t.onAccent : t.text, fontSize: 15 }}>{m.text}</Text>
-                  </View>
-                );
-              })}
-            </ScrollView>
+            <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: t.dark ? '#0E1013' : '#EFEAE2', borderWidth: 1, borderColor: t.border }}>
+              <ScrollView ref={chatRef} style={{ height: 340 }} contentContainerStyle={{ padding: 10, gap: 3 }} onContentSizeChange={() => chatRef.current?.scrollToEnd({ animated: false })}>
+                {msgs.length === 0 && !chatErr ? <View style={{ alignSelf: 'center', backgroundColor: t.dark ? '#1C2026' : '#FFF', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 }}><Txt muted size={13}>Aún no hay mensajes. ¡Escribe el primero!</Txt></View> : null}
+                {msgs.map((m, i) => {
+                  const yo = m.user_id === uid; const d = new Date(m.created_at); const pd = i ? new Date(msgs[i - 1].created_at) : null;
+                  const newDay = !pd || pd.toDateString() !== d.toDateString(); const first = newDay || msgs[i - 1].user_id !== m.user_id;
+                  const hoy = new Date(); const ayer = new Date(Date.now() - 86400000);
+                  const dayLabel = d.toDateString() === hoy.toDateString() ? 'Hoy' : d.toDateString() === ayer.toDateString() ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+                  const col = NAMEC[[...m.user_id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAMEC.length];
+                  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+                  const bub = yo ? (t.dark ? '#0B5D4B' : '#D9FDD3') : (t.dark ? '#1F2329' : '#FFFFFF'); const fg = yo ? (t.dark ? '#E9EDEF' : '#111B21') : t.text;
+                  return (
+                    <View key={m.id}>
+                      {newDay ? <View style={{ alignSelf: 'center', backgroundColor: t.dark ? '#1C2026' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8 }}><Text style={{ color: t.muted, fontSize: 12, fontFamily: ff('600') }}>{dayLabel}</Text></View> : null}
+                      <View style={{ alignSelf: yo ? 'flex-end' : 'flex-start', maxWidth: '82%', marginTop: first ? 6 : 0, backgroundColor: bub, borderRadius: 12, borderTopLeftRadius: !yo && first ? 2 : 12, borderTopRightRadius: yo && first ? 2 : 12, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 5 }}>
+                        {!yo && first ? <Text style={{ color: col, fontSize: 12.5, fontFamily: ff('700'), marginBottom: 1 }}>{m.name}</Text> : null}
+                        <Text style={{ color: fg, fontSize: 15, lineHeight: 20 }}>{m.text}<Text style={{ fontSize: 10, color: 'transparent' }}>{'  '}{hm}{yo ? ' ✓✓' : ''}</Text></Text>
+                        <Text style={{ position: 'absolute', right: 8, bottom: 4, fontSize: 10.5, color: yo ? (t.dark ? '#8FB9AE' : '#667781') : t.muted }}>{hm}{yo ? <Text style={{ color: '#53BDEB' }}> ✓✓</Text> : null}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
             {chatErr ? <Txt color="#DC2626" size={13}>{chatErr}</Txt> : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <TextInput value={txt} onChangeText={setTxt} onSubmitEditing={enviar} maxLength={500} placeholder="Escribe un mensaje…" placeholderTextColor={t.muted} style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.border, backgroundColor: t.input, color: t.text, paddingHorizontal: 16, fontSize: 15 }} />
-              <Pressable onPress={enviar} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 20 }}>➤</Text></Pressable>
+              <TextInput value={txt} onChangeText={setTxt} onSubmitEditing={enviar} maxLength={500} placeholder="Mensaje" placeholderTextColor={t.muted} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: t.input, color: t.text, paddingHorizontal: 18, fontSize: 16 }} />
+              <Pressable onPress={enviar} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', opacity: txt.trim() ? 1 : 0.55 }}><Icon name="send" size={22} color={t.onAccent} /></Pressable>
             </View>
           </View>
         ) : (<>
