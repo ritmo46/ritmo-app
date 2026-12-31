@@ -3,7 +3,8 @@ import React from 'react';
 import { Pressable, ScrollView, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from './icons';
-import { useApp } from './theme';
+import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { mix, useApp } from './theme';
 
 export const H = { fontFamily: 'SpaceGrotesk_700Bold' } as const;
 export const ff = (w?: string) => (w === '700' ? 'Inter_700Bold' : w === '600' ? 'Inter_600SemiBold' : 'Inter_400Regular');
@@ -129,4 +130,21 @@ export function Label({ children }: { children: React.ReactNode }) {
 export function Section({ children }: { children: React.ReactNode }) {
   const { t } = useApp();
   return <Text style={{ color: t.text, fontSize: 18, ...H }}>{children}</Text>;
+}
+
+// Tarjeta con degradado del color de acento (cabeceras de pantallas).
+export function Hero({ children, style, dark }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; dark?: boolean }) {
+  const { t } = useApp();
+  const id = 'hero' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View style={[{ borderRadius: 26, overflow: 'hidden', padding: 20, gap: 14 }, style]}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={dark ? '#2A2A33' : t.accent} /><Stop offset="1" stopColor={dark ? '#0C0C10' : mix(t.accent, '#000000', 0.5)} /></LinearGradient></Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        <SvgCircle cx="92%" cy="4%" r="100" fill={dark ? t.accent : '#FFFFFF'} fillOpacity={dark ? 0.22 : 0.1} />
+        <SvgCircle cx="72%" cy="115%" r="120" fill={dark ? t.accent : '#000000'} fillOpacity={dark ? 0.12 : 0.14} />
+      </Svg>
+      {children}
+    </View>
+  );
 }

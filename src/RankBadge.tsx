@@ -3,6 +3,7 @@ import React from 'react';
 import { SvgXml } from 'react-native-svg';
 import type { Deporte } from './rangos';
 
+let SEQ = 0;
 // [claro, medio, oscuro]
 const COL: [string, string, string][] = [
   ['#F6BE8A', '#C97B3A', '#6A3510'], // bronce
@@ -47,10 +48,10 @@ function glyph(kind: Deporte, c: string, d: string) {
     <polyline points="38,78 24,83 14,84" ${s(3.5)} stroke-opacity=".7"/>`;
 }
 
-export function badgeSvg(kind: Deporte, tier: number, locked = false): string {
+export function badgeSvg(kind: Deporte, tier: number, locked = false, uid = ''): string {
   const t = Math.max(0, Math.min(6, tier));
   const [l, m, d] = locked ? ['#6A6F79', '#464A52', '#2B2E34'] : COL[t];
-  const id = `${kind[0]}${t}${locked ? 'x' : ''}`, stars = Math.min(5, t + 1);
+  const id = `${kind[0]}${t}${locked ? 'x' : ''}${uid}`, stars = Math.min(5, t + 1);
   const win = !locked && t >= 3, crown = !locked && t === 6, rays = !locked && t === 6, gem = !locked && t >= 4;
   const wing = (side: 1 | -1) => {
     const x = (v: number) => 60 + side * (v - 60);
@@ -79,5 +80,6 @@ export function badgeSvg(kind: Deporte, tier: number, locked = false): string {
 }
 
 export function RankBadge({ kind, tier, size = 64, locked = false }: { kind: Deporte; tier: number; size?: number; locked?: boolean }) {
-  return <SvgXml xml={badgeSvg(kind, tier, locked)} width={size} height={size * 0.92} opacity={locked ? 0.8 : 1} />;
+  const xml = React.useMemo(() => badgeSvg(kind, tier, locked, String(++SEQ)), [kind, tier, locked]);
+  return <SvgXml xml={xml} width={size} height={size * 0.92} opacity={locked ? 0.8 : 1} />;
 }
