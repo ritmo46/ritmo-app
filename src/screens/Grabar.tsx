@@ -8,7 +8,8 @@ import { Pt, RealMap } from '../RealMap';
 import { saveActivity } from '../stats';
 import { buildGuide, newState, step, Guide, GState } from '../guide';
 import { motoStats } from '../moto';
-import { wxIcon, wxLabel, useWeather } from '../weather';
+import { wxLabel, useWeather } from '../weather';
+import { Pic, WxPic } from '../Pic';
 import { openDefaultMusic } from '../music';
 import { Icon } from '../icons';
 import { mix, useApp } from '../theme';
@@ -112,9 +113,9 @@ export default function Grabar({ navigation, route: nav }: any) {
           <Pressable onPress={() => setMusic(true)} style={{ position: 'absolute', left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: playing ? t.accent : t.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name="music" size={20} color={playing ? t.onAccent : t.text} /></Pressable>
           <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ position: 'absolute', left: 12, top: 12, height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
         </View>
-        {guia ? <Card style={{ paddingVertical: 10 }}><Txt bold>🧭 Siguiendo la ruta «{guiaN}»</Txt><Txt muted size={12}>Pulsa Empezar y te iré diciendo por dónde ir. La línea azul del mapa es la ruta.</Txt></Card> : null}
-        {banner ? <Card style={{ backgroundColor: t.accent, borderColor: t.accent }}><Text style={{ color: t.onAccent, fontWeight: '600' }}>🔊 {banner}</Text></Card> : null}
-        {wx ? <Card style={{ gap: 2, paddingVertical: 10, backgroundColor: t.accentSoft, borderColor: t.accentSoft }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View style={{ flex: 1 }}><Txt bold>{wxIcon(wx.code)} {Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt>{wxPlace ? <Txt color={t.accentText} size={12}>📍 {wxPlace}</Txt> : null}</View><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
+        {guia ? <Card style={{ paddingVertical: 10 }}><Txt bold>Siguiendo la ruta «{guiaN}»</Txt><Txt muted size={12}>Pulsa Empezar y te iré diciendo por dónde ir. La línea azul del mapa es la ruta.</Txt></Card> : null}
+        {banner ? <Card style={{ backgroundColor: t.accent, borderColor: t.accent }}><Text style={{ color: t.onAccent, fontWeight: '600' }}>{banner}</Text></Card> : null}
+        {wx ? <Card style={{ gap: 2, paddingVertical: 10, backgroundColor: t.accentSoft, borderColor: t.accentSoft }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View style={{ flex: 1 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><WxPic code={wx.code} size={34} /><View><Txt bold>{Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt>{wxPlace ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Pic name="pin" size={13} /><Txt color={t.accentText} size={12}>{wxPlace}</Txt></View> : null}</View></View></View><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
         <View style={{ borderRadius: 28, overflow: 'hidden', padding: 20, gap: 16 }}>
           <Svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
             <Defs><LinearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} /><Stop offset="1" stopColor={mix(t.accent, '#000000', 0.5)} /></LinearGradient></Defs>

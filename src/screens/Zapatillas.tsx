@@ -14,7 +14,7 @@ export default function Zapatillas({ navigation }: any) {
     <View style={{ flex: 1 }}>
       <Screen>
         <Hdr nav={navigation} title="Zapatillas" center right={<Pressable onPress={() => setOpen(true)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 24 }}>+</Text></Pressable>} />
-        <PageHero label="Tus zapatillas" big={String(Math.round(z.reduce((a: number, x: any) => a + (x.km || 0), 0) * 10) / 10).replace('.', ',')} unit="km" sub={`${z.length} en uso${retired ? ` · ${retired} retiradas` : ''}`} emoji="👟" />
+        <PageHero label="Tus zapatillas" big={String(Math.round(z.reduce((a: number, x: any) => a + (x.km || 0), 0) * 10) / 10).replace('.', ',')} unit="km" sub={`${z.length} en uso${retired ? ` · ${retired} retiradas` : ''}`} pic="shoe" />
         <Txt muted size={14}>Cada carrera suma kilómetros a las zapatillas elegidas. Te avisamos al llegar al 80 % de su vida útil.</Txt>
         {z.length === 0 ? <Card style={{ gap: 10, alignItems: 'center', paddingVertical: 24 }}><Text style={{ color: t.text, fontSize: 18, ...H }}>Añade tus zapatillas</Text><Txt muted size={13} style={{ textAlign: 'center' }}>Cada carrera sumará sus kilómetros a las zapatillas que uses por defecto.</Txt><Btn label="Añadir zapatillas" onPress={() => setOpen(true)} /></Card> : null}
         {z.map((x: any) => { const w = (x.km / x.life) * 100; const hi = w >= 80; return (

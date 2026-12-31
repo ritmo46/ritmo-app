@@ -47,7 +47,7 @@ export function Celebracion({ visible, onClose, kind, km, speak = true }: { visi
         <Animated.View style={{ width: '100%', maxWidth: 380, borderRadius: 28, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, padding: 24, alignItems: 'center', gap: 10, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
           <Animated.View style={{ transform: [{ translateY: jump }] }}>{who}</Animated.View>
           <View style={{ width: 90, height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.25)', marginTop: -4 }} />
-          <Text style={{ color: t.text, fontSize: 28, textAlign: 'center', ...H }}>🎉 ¡Enhorabuena{name ? ', ' + name : ''}!</Text>
+          <Text style={{ color: t.text, fontSize: 28, textAlign: 'center', ...H }}>¡Enhorabuena{name ? ', ' + name : ''}!</Text>
           <Txt muted size={15} style={{ textAlign: 'center' }}>{frase} y has sumado {kmTxt} km. ¡Sigue así!</Txt>
           <View style={{ alignSelf: 'stretch', marginTop: 6 }}><Btn label="Ver mi resumen" onPress={onClose} /></View>
         </Animated.View>

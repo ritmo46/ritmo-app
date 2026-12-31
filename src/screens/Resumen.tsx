@@ -68,7 +68,7 @@ export default function Resumen({ navigation, route }: any) {
             {worn ? <Txt size={13} color={t.accentText} bold>Tus {cur.n} llevan {Math.round((cur.km / cur.life) * 100)} % de su vida útil: cámbialas pronto.</Txt> : null}
           </Card>
         ) : null}
-        {nuevos.length ? <Card style={{ gap: 4, borderColor: t.accent }}><Txt bold>🏆 ¡Nuevos logros en esta actividad!</Txt>{nuevos.map((x) => <Txt key={x} size={14}>• {x}</Txt>)}</Card> : null}
+        {nuevos.length ? <Card style={{ gap: 4, borderColor: t.accent }}><Txt bold>¡Nuevos logros en esta actividad!</Txt>{nuevos.map((x) => <Txt key={x} size={14}>• {x}</Txt>)}</Card> : null}
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: subio ? t.accent : undefined }}>
           <RankBadge kind={dep} tier={rk.i} size={72} />
           <View style={{ flex: 1, gap: 2 }}>

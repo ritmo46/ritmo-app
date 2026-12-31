@@ -6,6 +6,7 @@ import { RealMap } from '../RealMap';
 import { Stop } from '../moto';
 import { fetchWx, wxIcon, wxLabel, Wx } from '../weather';
 import { useApp } from '../theme';
+import { Pic, WxPic } from '../Pic';
 import { Btn, Card, H, Hdr, Screen, Section, Txt, PageHero } from '../ui';
 import { Celebracion } from '../Celebracion';
 import { deleteActivity } from '../stats';
@@ -23,12 +24,12 @@ export default function MotoHome({ navigation }: any) {
   return (
     <Screen>
       <Hdr nav={navigation} title="Moto" center />
-      <PageHero label="Moto" big={f1(km)} unit="km" sub={list.length ? `${list.length} ${list.length === 1 ? 'salida guardada' : 'salidas guardadas'}` : 'Aún no tienes salidas'} emoji={<View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Moto size={64} /></View>} stats={[['Salidas', String(list.length)], ['Kilómetros', f1(km)], ['Vel. máx.', top ? Math.round(top) + ' km/h' : '0 km/h']]} action={{ label: 'Grabar una salida en moto', onPress: () => navigation.navigate('Main', { screen: 'Grabar', params: { kind: 'moto' } }) }} />
+      <PageHero label="Moto" big={f1(km)} unit="km" sub={list.length ? `${list.length} ${list.length === 1 ? 'salida guardada' : 'salidas guardadas'}` : 'Aún no tienes salidas'} pic="moto" stats={[['Salidas', String(list.length)], ['Kilómetros', f1(km)], ['Vel. máx.', top ? Math.round(top) + ' km/h' : '0 km/h']]} action={{ label: 'Grabar una salida en moto', onPress: () => navigation.navigate('Main', { screen: 'Grabar', params: { kind: 'moto' } }) }} />
       <Section>Mis salidas</Section>
       {list.length === 0 ? <Card><Txt muted>No hay salidas en moto guardadas. Cuando grabes una, aparecerá aquí con su velocidad máxima, paradas y el tiempo que hacía.</Txt></Card> : null}
       {list.map((a: any) => (
         <Card key={a.id} onPress={() => navigation.navigate('MotoDetalle', { a: { ...a, title: a.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>🏍️</Text></View>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name="moto" size={28} /></View>
           <View style={{ flex: 1, gap: 2 }}><Txt bold>{a.t}</Txt><Txt muted size={13}>{a.when} · {f1(a.km)} km · máx. {Math.round(a.ms?.maxKmh || 0)} km/h</Txt></View>
           <Text style={{ color: t.accent, fontSize: 18, ...H }}>{f1(a.km)}<Text style={{ fontSize: 11 }}> km</Text></Text>
         </Card>
@@ -82,13 +83,13 @@ export function MotoDetalle({ navigation, route }: any) {
           <Txt muted size={13}>{(ms.stops || []).length ? `${(ms.stops || []).length} ${(ms.stops || []).length === 1 ? 'parada' : 'paradas'} · ${dur(ms.stoppedSecs)} parado en total` : 'No hiciste paradas de más de 20 segundos.'}</Txt>
           {stops.map((st, i) => <View key={i} style={{ gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.border }}>
             <Txt bold>{places[i] || `${st.latitude.toFixed(4)}, ${st.longitude.toFixed(4)}`}</Txt>
-            <Txt muted size={12}>{hhmm(st.at)} · {dur(st.secs)}{stopWx[i] ? ` · ${wxIcon(stopWx[i]!.code)} ${Math.round(stopWx[i]!.temp)}° · humedad ${Math.round(stopWx[i]!.hum)} %` : ''}</Txt>
+            <Txt muted size={12}>{hhmm(st.at)} · {dur(st.secs)}{stopWx[i] ? ` · ${Math.round(stopWx[i]!.temp)}° · humedad ${Math.round(stopWx[i]!.hum)} %` : ''}</Txt>
           </View>)}
         </Card>
       </> : null}
       <Section>El tiempo en la salida</Section>
       {wx ? <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View><Text style={{ color: t.text, fontSize: 30, ...H }}>{wxIcon(wx.code)} {Math.round(wx.temp)}°</Text><Txt muted size={13}>{wxLabel(wx.code)}{wx.feels != null ? ` · sensación ${Math.round(wx.feels)}°` : ''}</Txt></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><WxPic code={wx.code} size={44} /><View><Text style={{ color: t.text, fontSize: 30, ...H }}>{Math.round(wx.temp)}°</Text><Txt muted size={13}>{wxLabel(wx.code)}{wx.feels != null ? ` · sensación ${Math.round(wx.feels)}°` : ''}</Txt></View></View>
         <View style={{ alignItems: 'flex-end' }}><Txt bold>Humedad {Math.round(wx.hum)} %</Txt><Txt muted size={13}>Viento {Math.round(wx.wind)} km/h</Txt></View>
       </Card> : <Card><Txt muted>No se pudo obtener el tiempo (sin conexión durante la salida).</Txt></Card>}
       {ms ? <>

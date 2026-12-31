@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from './icons';
 import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { mix, useApp } from './theme';
+import { Pic } from './Pic';
 
 export const H = { fontFamily: 'SpaceGrotesk_700Bold' } as const;
 export const ff = (w?: string) => (w === '700' ? 'Inter_700Bold' : w === '600' ? 'Inter_600SemiBold' : 'Inter_400Regular');
@@ -57,11 +58,11 @@ export function Input(p: TextInputProps & { label: string; error?: string }) {
     </View>
   );
 }
-export function Row({ title, sub, right, onPress, last, emoji }: { title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; last?: boolean; emoji?: string }) {
+export function Row({ title, sub, right, onPress, last, pic }: { title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; last?: boolean; pic?: string }) {
   const { t } = useApp();
   return (
     <Pressable onPress={onPress} style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.border }}>
-      {emoji ? <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 19 }}>{emoji}</Text></View> : null}
+      {pic ? <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name={pic} size={26} /></View> : null}
       <View style={{ flex: 1 }}><Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{title}</Text>{sub ? <Text style={{ color: t.muted, fontSize: 13 }}>{sub}</Text> : null}</View>
       {right}
     </Pressable>
@@ -151,7 +152,7 @@ export function Hero({ children, style, dark }: { children: React.ReactNode; sty
 }
 
 // Cabecera con degradado para las pantallas interiores: etiqueta, número grande, texto y tarjetitas.
-export function PageHero({ label, big, unit, sub, emoji, stats, action, children, dark }: { label: string; big?: string; unit?: string; sub?: string; emoji?: React.ReactNode; stats?: [string, string][]; action?: { label: string; onPress: () => void }; children?: React.ReactNode; dark?: boolean }) {
+export function PageHero({ label, big, unit, sub, pic, stats, action, children, dark }: { label: string; big?: string; unit?: string; sub?: string; pic?: string; stats?: [string, string][]; action?: { label: string; onPress: () => void }; children?: React.ReactNode; dark?: boolean }) {
   const { t } = useApp(); const fg = dark ? '#FFFFFF' : t.onAccent;
   return (
     <Hero dark={dark}>
@@ -161,7 +162,7 @@ export function PageHero({ label, big, unit, sub, emoji, stats, action, children
           {big ? <Text style={{ color: fg, fontSize: 44, lineHeight: 50, ...H }}>{big}{unit ? <Text style={{ fontSize: 18, opacity: 0.85 }}> {unit}</Text> : null}</Text> : null}
           {sub ? <Text style={{ color: fg, opacity: 0.9, fontSize: 13 }}>{sub}</Text> : null}
         </View>
-        {typeof emoji === 'string' ? <Text style={{ fontSize: 54 }}>{emoji}</Text> : emoji}
+        {pic ? <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Pic name={pic} size={58} c={fg} d={dark ? '#1A1A20' : mix(t.accent, '#000000', 0.25)} /></View> : null}
       </View>
       {stats ? <View style={{ flexDirection: 'row', gap: 8 }}>{stats.map(([l, v]) => <View key={l} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 10, gap: 2 }}><Text style={{ color: fg, opacity: 0.85, fontSize: 11, fontFamily: ff('600') }}>{l}</Text><Text style={{ color: fg, fontSize: 18, ...H }}>{v}</Text></View>)}</View> : null}
       {children}

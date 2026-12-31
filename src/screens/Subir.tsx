@@ -72,7 +72,7 @@ export default function Subir({ navigation, route }: any) {
   return (
     <Screen>
       <Hdr nav={navigation} title="Subir actividad" center />
-      <PageHero label="Sube una actividad" sub="Importa un archivo GPX de tu reloj o escribe los datos a mano." emoji="📤" />
+      <PageHero label="Sube una actividad" sub="Importa un archivo GPX de tu reloj o escribe los datos a mano." pic="upload" />
       <Txt muted size={13}>Añade un entrenamiento que hiciste con otro reloj o sin la app: importa un archivo GPX o escribe los datos a mano.</Txt>
       <Pressable onPress={importFile} style={{ borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.accent, backgroundColor: t.accentSoft, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Icon name="routes" size={22} color={t.accentText} />

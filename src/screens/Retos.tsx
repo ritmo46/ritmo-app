@@ -55,7 +55,7 @@ export default function Retos({ navigation }: any) {
           <View style={{ flex: 1 }} /><Text style={{ color: c, fontSize: 18, fontFamily: ff('700') }}>{Math.round(i.pct)} %</Text>
         </View>
         <Bar pct={i.pct} h={10} color={c || t.accent} />
-        {hecho ? <Txt size={13} color={t.accentText} bold>🏆 ¡Reto conseguido! {g.period !== 'custom' ? 'Se reinicia con el siguiente periodo.' : ''}</Txt> : i.state === 'fallado' ? <Txt muted size={13}>El plazo terminó antes de llegar a la meta.</Txt> : (
+        {hecho ? <Txt size={13} color={t.accentText} bold>¡Reto conseguido! {g.period !== 'custom' ? 'Se reinicia con el siguiente periodo.' : ''}</Txt> : i.state === 'fallado' ? <Txt muted size={13}>El plazo terminó antes de llegar a la meta.</Txt> : (
           <Txt muted size={13}>Te faltan {fmtVal(i.left, g.type)} {u}{i.days ? ` · ${i.days} ${i.days === 1 ? 'día' : 'días'}` : ''}{i.days > 1 && (g.type === 'km' || g.type === 'tiempo') ? ` · unos ${fmtVal(i.need, g.type)} ${u} al día` : ''}</Txt>
         )}
         {hist.length ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Txt muted size={12}>Últimos periodos</Txt>{hist.map((h, k) => <View key={k} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: h ? t.accent : 'transparent', borderWidth: 1.5, borderColor: h ? t.accent : t.border }} />)}</View> : null}

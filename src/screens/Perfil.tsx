@@ -8,6 +8,7 @@ import { mix, useApp } from '../theme';
 import { badges } from '../logros';
 import { RANGOS, kmOf, rankOf } from '../rangos';
 import { RankBadge } from '../RankBadge';
+import { Pic } from '../Pic';
 import { Btn, Card, Circle, H, PlusChip, Row, Screen, Sheet, Switch, Txt, ff, Section } from '../ui';
 
 export default function Perfil({ navigation }: any) {
@@ -43,17 +44,17 @@ export default function Perfil({ navigation }: any) {
           <Pressable onPress={() => navigation.navigate('Avatar')} style={{ height: 44, borderRadius: 22, backgroundColor: t.onAccent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.accent, fontFamily: ff('700'), fontSize: 15 }}>Editar avatar y perfil</Text></Pressable>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Section>Mis clubes</Section><Pressable onPress={() => navigation.navigate('Clubes')}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('600') }}>Explorar clubes</Text></Pressable></View>
-        {mine.length === 0 ? <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}><Text style={{ fontSize: 34 }}>👥</Text><Txt muted style={{ textAlign: 'center' }}>No estás en ningún club. Únete a uno y compite con tus amigos.</Txt><Btn label="Explorar clubes" onPress={() => navigation.navigate('Clubes')} /></Card> : null}
+        {mine.length === 0 ? <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}><Pic name="people" size={56} /><Txt muted style={{ textAlign: 'center' }}>No estás en ningún club. Únete a uno y compite con tus amigos.</Txt><Btn label="Explorar clubes" onPress={() => navigation.navigate('Clubes')} /></Card> : null}
         {mine.map((c) => <Pressable key={c.n} onPress={() => navigation.navigate('Clubes', { open: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: t.accentSoft, borderWidth: 1, borderColor: t.accent }}><View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 17, fontFamily: ff('700') }}>{c.ini}</Text></View><View style={{ flex: 1 }}><Txt bold>{c.n}</Txt><Txt muted size={12}>{c.info}</Txt></View><Icon name="chevron" size={18} color={t.accentText} /></Pressable>)}
         <Card style={{ paddingVertical: 2 }}>
-          <Row emoji="🏅" title="Mis rangos" right={<><RankBadge kind={dep} tier={rk.i} size={22} /><Txt color={t.accentText} size={13}>{rk.name}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Rangos')} />
-          <Row emoji="🏆" title="Récords y logros" right={<><Txt color={t.accentText} size={13}>{badges(s.uploads).filter((b) => b.done).length}/{badges(s.uploads).length}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Logros')} />
-          <Row emoji="📤" title="Subir actividad" right={<><Txt color={t.accentText} size={13}>{s.uploads.length ? s.uploads.length + ' subidas' : 'GPX o manual'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Subir')} />
-          <Row emoji="🚴" title="Bicicleta" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'bike').length === 1 ? '1 salida' : s.uploads.filter((r: any) => r.kind === 'bike').length + ' salidas'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Bici')} />
-          <Row emoji="🏍️" title="Moto" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'moto').length === 1 ? '1 salida' : s.uploads.filter((r: any) => r.kind === 'moto').length + ' salidas'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Moto')} />
-          <Row emoji="⌚" title="Importar de otro reloj" right={<><Txt color={t.accentText} size={13}>GPX</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Dispositivos')} />
-          <Row emoji="👟" title="Zapatillas" right={<><Txt color={t.accentText} size={13}>{(s.shoes||[]).filter((z:any)=>!z.retired).length} en uso</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Zapatillas')} />
-          <Row emoji="🔒" title="Privacidad y unidades" right={<><Txt muted size={13}>{s.units}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => setPriv(true)} last />
+          <Row pic="medal" title="Mis rangos" right={<><RankBadge kind={dep} tier={rk.i} size={22} /><Txt color={t.accentText} size={13}>{rk.name}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Rangos')} />
+          <Row pic="trophy" title="Récords y logros" right={<><Txt color={t.accentText} size={13}>{badges(s.uploads).filter((b) => b.done).length}/{badges(s.uploads).length}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Logros')} />
+          <Row pic="upload" title="Subir actividad" right={<><Txt color={t.accentText} size={13}>{s.uploads.length ? s.uploads.length + ' subidas' : 'GPX o manual'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Subir')} />
+          <Row pic="bike" title="Bicicleta" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'bike').length === 1 ? '1 salida' : s.uploads.filter((r: any) => r.kind === 'bike').length + ' salidas'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Bici')} />
+          <Row pic="moto" title="Moto" right={<><Txt color={t.accentText} size={13}>{s.uploads.filter((r: any) => r.kind === 'moto').length === 1 ? '1 salida' : s.uploads.filter((r: any) => r.kind === 'moto').length + ' salidas'}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Moto')} />
+          <Row pic="watch" title="Importar de otro reloj" right={<><Txt color={t.accentText} size={13}>GPX</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Dispositivos')} />
+          <Row pic="shoe" title="Zapatillas" right={<><Txt color={t.accentText} size={13}>{(s.shoes||[]).filter((z:any)=>!z.retired).length} en uso</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => navigation.navigate('Zapatillas')} />
+          <Row pic="lock" title="Privacidad y unidades" right={<><Txt muted size={13}>{s.units}</Txt><Icon name="chevron" size={18} color={t.muted} /></>} onPress={() => setPriv(true)} last />
         </Card>
       </Screen>
       <Sheet visible={explore} onClose={() => setExplore(false)} title="Clubes">

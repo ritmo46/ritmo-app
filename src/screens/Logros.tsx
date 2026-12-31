@@ -1,4 +1,5 @@
 import React from 'react';
+import { Pic } from '../Pic';
 import { Text, View } from 'react-native';
 import { badges, bestStreak, personalBests } from '../logros';
 import { useApp } from '../theme';
@@ -39,7 +40,7 @@ export default function Logros({ navigation }: any) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {b.map((x) => (
           <View key={x.id} style={{ width: '48%', flexGrow: 1, gap: 6, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 10, borderRadius: 22, borderWidth: x.done ? 2 : 1, borderColor: x.done ? t.accent : t.border, backgroundColor: x.done ? t.accentSoft : t.card }}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: x.done ? t.accent : t.input, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 32, opacity: x.done ? 1 : 0.35 }}>{x.icon}</Text></View>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: x.done ? t.accent : t.input, alignItems: 'center', justifyContent: 'center' }}><Pic name={'b_' + x.id} size={40} c={x.done ? t.onAccent : t.muted} d={x.done ? t.accent : t.input} /></View>
             <Txt bold size={14} style={{ textAlign: 'center' }}>{x.name}</Txt>
             <Txt muted size={11} style={{ textAlign: 'center' }}>{x.desc}</Txt>
             {x.done ? <View style={{ backgroundColor: t.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 }}><Text style={{ color: t.onAccent, fontSize: 12, fontFamily: ff('700') }}>¡Conseguida!</Text></View> : <View style={{ width: '100%', gap: 4, alignItems: 'center' }}><View style={{ width: '100%', height: 6, borderRadius: 3, backgroundColor: t.border, overflow: 'hidden' }}><View style={{ width: `${Math.max(3, x.pct * 100)}%`, height: 6, backgroundColor: t.accent }} /></View><Txt muted size={11}>{x.label}</Txt></View>}

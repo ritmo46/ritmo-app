@@ -85,7 +85,7 @@ export default function Clubes({ navigation, route }: any) {
     <View style={{ flex: 1 }}>
       <Screen>
         <Hdr nav={navigation} title="Clubes" right={<Pressable onPress={() => { setErr(''); setOpen(true); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 24 }}>+</Text></Pressable>} />
-        <PageHero label="Clubes" big={String(mine.length)} unit={mine.length === 1 ? 'club' : 'clubes'} sub={`${all.length} en total · compite con tus amigos`} emoji="👥" action={{ label: 'Crear un club', onPress: () => { setErr(''); setOpen(true); } }} />
+        <PageHero label="Clubes" big={String(mine.length)} unit={mine.length === 1 ? 'club' : 'clubes'} sub={`${all.length} en total · compite con tus amigos`} pic="people" action={{ label: 'Crear un club', onPress: () => { setErr(''); setOpen(true); } }} />
         <SegTabs options={[['mis', 'Mis clubes'], ['explorar', 'Explorar']]} value={tab} onChange={setTab} />
         {err && !sel && !open ? <Card><Txt color="#DC2626" size={13}>{err}</Txt><Btn kind="ghost" label="Reintentar" onPress={load} style={{ height: 40, marginTop: 8 }} /></Card> : null}
         {loading ? <Txt muted style={{ textAlign: 'center', padding: 20 }}>Cargando clubes…</Txt> : null}

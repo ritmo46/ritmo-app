@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import * as Location from 'expo-location';
 import { useApp } from '../theme';
 import { Back, Btn, Card, H, Hero, PageHero, Screen, Txt } from '../ui';
+import { WxPic, wxPic } from '../Pic';
 import { ipLocate, placeName } from '../weather';
 
 const lab = (c: number) => (c === 0 ? 'Despejado' : c === 1 ? 'Poco nuboso' : c === 2 ? 'Parcialmente nublado' : c === 3 ? 'Nublado' : c === 45 || c === 48 ? 'Niebla' : c >= 51 && c <= 67 ? 'Lluvia' : c >= 71 && c <= 77 ? 'Nieve' : c >= 80 && c <= 82 ? 'Chubascos' : c >= 95 ? 'Tormenta' : 'Variable');
-const ico = (c: number) => (c <= 1 ? '☀️' : c <= 3 || c === 45 ? '⛅' : c >= 71 && c <= 77 ? '❄️' : '🌧️');
 const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 export default function Tiempo({ navigation }: any) {
@@ -41,12 +41,12 @@ export default function Tiempo({ navigation }: any) {
       <Back nav={navigation} title="Tiempo" />
       {!d ? <Card style={{ gap: 10 }}><Txt>{msg}</Txt><Btn label="Reintentar" onPress={load} /></Card> : (
         <>
-          <PageHero label={'📍 ' + (place || d.timezone)} big={Math.round(c.temperature_2m) + '°'} sub={lab(c.weather_code) + ' · sensación ' + Math.round(c.apparent_temperature) + '°'} emoji={ico(c.weather_code)} />
+          <PageHero label={place || d.timezone} big={Math.round(c.temperature_2m) + '°'} sub={lab(c.weather_code) + ' · sensación ' + Math.round(c.apparent_temperature) + '°'} pic={wxPic(c.weather_code)} />
           <Txt muted size={12}>{real ? '● ' : ''}{msg}</Txt>
           <Card style={{ backgroundColor: t.accentSoft }}><Txt bold>{ok ? 'Buen momento para correr' : 'Mejor esperar un poco'}</Txt><Txt color={t.accentText} size={13}>{lab(c.weather_code)}, {Math.round(c.temperature_2m)}° y viento de {Math.round(c.wind_speed_10m)} km/h{rain >= 40 ? ` · lluvia ${rain}%` : ''}</Txt></Card>
-          <Card><View style={{ flexDirection: 'row' }}>{[0, 1, 2, 3, 4, 5].map((k) => <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}><Txt muted size={12}>{k ? h.time[i0 + k].slice(11, 13) + ':00' : 'Ahora'}</Txt><Txt>{ico(h.weather_code[i0 + k])}</Txt><Txt bold>{Math.round(h.temperature_2m[i0 + k])}°</Txt></View>)}</View></Card>
+          <Card><View style={{ flexDirection: 'row' }}>{[0, 1, 2, 3, 4, 5].map((k) => <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}><Txt muted size={12}>{k ? h.time[i0 + k].slice(11, 13) + ':00' : 'Ahora'}</Txt><WxPic code={h.weather_code[i0 + k]} size={26} /><Txt bold>{Math.round(h.temperature_2m[i0 + k])}°</Txt></View>)}</View></Card>
           <View style={{ flexDirection: 'row', gap: 10 }}>{[['Viento', Math.round(c.wind_speed_10m) + ' km/h'], ['Humedad', c.relative_humidity_2m + '%'], ['Lluvia', rain + '%'], ['UV', String(Math.round(dd.uv_index_max[0]))]].map(([l, v]) => <Card key={l} style={{ flex: 1, padding: 10 }}><Txt muted size={12}>{l}</Txt><Txt bold size={14}>{v}</Txt></Card>)}</View>
-          <Card>{dd.time.slice(0, 5).map((day: string, k: number) => <View key={day} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }}><Txt bold>{k ? DOW[new Date(day + 'T12:00:00').getDay()] : 'Hoy'}</Txt><Txt>{ico(dd.weather_code[k])}</Txt><Txt muted>{Math.round(dd.temperature_2m_min[k])}° / {Math.round(dd.temperature_2m_max[k])}°</Txt></View>)}</Card>
+          <Card>{dd.time.slice(0, 5).map((day: string, k: number) => <View key={day} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }}><Txt bold>{k ? DOW[new Date(day + 'T12:00:00').getDay()] : 'Hoy'}</Txt><WxPic code={dd.weather_code[k]} size={26} /><Txt muted>{Math.round(dd.temperature_2m_min[k])}° / {Math.round(dd.temperature_2m_max[k])}°</Txt></View>)}</Card>
         </>
       )}
     </Screen>
