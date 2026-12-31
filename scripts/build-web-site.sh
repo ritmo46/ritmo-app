@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 echo "export const BUILD = '$(TZ=Europe/Madrid date +"%d/%m %H:%M")';" > src/version.ts
 rm -rf dist site; CI=1 npx expo export --platform web >/dev/null
-mkdir site; cp dist/_expo/static/js/web/index-*.js site/app.js; cp web/index.html site/index.html; cp web/icon-*.png web/manifest.webmanifest site/
+mkdir site; cp dist/_expo/static/js/web/index-*.js site/app.js; cp web/index.html web/politica-privacidad.html site/; cp web/icon-*.png web/manifest.webmanifest site/
 python3 - <<'P'
 import os,base64
 s=open('site/app.js').read()

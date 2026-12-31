@@ -5,10 +5,10 @@ import { DEFAULTS, useApp } from '../theme';
 import { Btn, Card, Hdr, Row, Screen, Sheet, Txt, H } from '../ui';
 
 const POLITICA = [
-  ['Qué datos usa Ritmo', 'Ubicación precisa solo mientras grabas una carrera o consultas el tiempo (nunca en segundo plano). Fotos que tú eliges para tu perfil o tus actividades. Tu perfil, avatar, actividades y ajustes.'],
-  ['Dónde se guardan', 'En tu dispositivo. Ritmo no tiene servidor propio ni vende tus datos ni muestra anuncios.'],
-  ['Con quién se comparten', 'Para mostrar el tiempo se envían tus coordenadas aproximadas a Open-Meteo (open-meteo.com), sin nombre ni otros datos.'],
-  ['Tus derechos', 'Puedes exportar tus datos y borrar tu cuenta y todos tus datos en cualquier momento desde esta pantalla.'],
+  ['Qué datos usa Ritmo', 'Ubicación precisa solo mientras grabas una actividad, creas una ruta o consultas el tiempo (nunca en segundo plano). Fotos que tú eliges o haces para tu perfil, tus actividades o tu club. Tu perfil, avatar, actividades, rutas y ajustes.'],
+  ['Dónde se guardan', 'En tu dispositivo. Solo si usas clubes o la copia de seguridad en la nube, parte de tus datos se guardan en nuestro servidor (Supabase): tu nombre, los km del mes, los mensajes del chat del club, la foto del club y, si activas la copia, tus actividades. Ritmo no vende tus datos ni muestra anuncios.'],
+  ['Con quién se comparten', 'Open-Meteo (tiempo y búsqueda de ciudades), BigDataCloud (nombre del lugar donde estás) y un servicio de ubicación aproximada por IP (solo si no das permiso de ubicación) reciben coordenadas o tu IP, sin tu nombre. Los mapas de OpenStreetMap se descargan desde sus servidores, que ven tu IP. Los miembros de tus clubes ven tu nombre, tus km del mes y tus mensajes.'],
+  ['Tus derechos', 'Puedes exportar tus datos y borrar tu cuenta y todos tus datos en cualquier momento desde esta pantalla. También puedes pedirlo por correo.'],
   ['Menores', 'Ritmo no está dirigida a menores de 13 años.'],
 ];
 const TERMINOS = 'Ritmo es una app de entrenamiento y no sustituye el consejo médico. Corre con precaución, respeta el tráfico y tu seguridad. Las estadísticas son orientativas. Al usar la app aceptas estas condiciones y la política de privacidad.';
@@ -31,7 +31,7 @@ export default function Privacidad({ navigation }: any) {
       <Txt muted size={12} style={{ textAlign: 'center' }}>Ritmo · versión {APP_VERSION}</Txt>
       <Sheet visible={sheet === 'pol'} onClose={() => setSheet('')} title="Política de privacidad">
         {POLITICA.map(([h, b]) => <View key={h} style={{ gap: 2, marginBottom: 8 }}><Text style={{ color: t.text, fontSize: 15, ...H }}>{h}</Text><Txt muted size={13}>{b}</Txt></View>)}
-        <Txt muted size={11}>Versión completa: {PRIVACY_URL}</Txt>
+        <Btn kind="ghost" label="Leer la política completa en la web" onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})} />
       </Sheet>
       <Sheet visible={sheet === 'ter'} onClose={() => setSheet('')} title="Términos de uso"><Txt muted size={13}>{TERMINOS}</Txt></Sheet>
       <Sheet visible={sheet === 'del'} onClose={() => setSheet('')} title="¿Borrar todo?">

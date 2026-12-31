@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fmtKm, period, records } from '../stats';
 import { Icon } from '../icons';
+import { Pic } from '../Pic';
 import { mix, useApp } from '../theme';
 import { Card, Circle, Chip, H, PlusChip, Screen, SegTabs, Sheet, Txt, ff, Section } from '../ui';
 
@@ -17,7 +18,7 @@ export default function Historial({ navigation }: any) {
   const w0 = new Date(ref); w0.setDate(w0.getDate() - ((w0.getDay() + 6) % 7)); const w1 = new Date(w0); w1.setDate(w1.getDate() + 6);
   const d0 = period(s.uploads, p, ref); const MFULL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const d = off === 0 ? d0 : { ...d0, cur: -1, head: p === 'Semana' ? `${w0.getDate()} ${MS[w0.getMonth()]} – ${w1.getDate()} ${MS[w1.getMonth()]}` : p === 'Mes' ? `${MFULL[ref.getMonth()]} ${ref.getFullYear()}` : String(ref.getFullYear()) }; const RECORDS = records(s.uploads); const max = Math.max(...d.bars.map((b) => b[1]), 1);
-  const list = s.uploads.filter((r: any) => r.kind !== 'moto').filter((r) => mode === 'Todas' || (mode === 'Series' ? /Series/.test(r.t) : !/Series/.test(r.t)));
+  const list = s.uploads.filter((r) => mode === 'Todas' || (mode === 'Series' ? /Series/.test(r.t) : !/Series/.test(r.t)));
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -67,8 +68,8 @@ export default function Historial({ navigation }: any) {
         <Section>Actividades recientes</Section>
         <View style={{ gap: 10 }}>
           {list.map((r: any) => (
-            <Pressable key={r.id} onPress={() => navigation.navigate('Resumen', { a: { ...r, title: r.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: t.card, borderRadius: 20, borderWidth: 1, borderColor: t.border }}>
-              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}><Icon name={r.kind === 'bike' ? 'bike' : 'run'} size={22} color={t.onAccent} /></View>
+            <Pressable key={r.id} onPress={() => navigation.navigate(r.kind === 'moto' ? 'MotoDetalle' : 'Resumen', { a: { ...r, title: r.t } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: t.card, borderRadius: 20, borderWidth: 1, borderColor: t.border }}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>{r.kind === 'moto' ? <Pic name="moto" size={28} c={t.onAccent} d={t.accent} /> : <Icon name={r.kind === 'bike' ? 'bike' : 'run'} size={22} color={t.onAccent} />}</View>
               <View style={{ flex: 1, gap: 1 }}><Txt bold>{r.t}</Txt><Txt muted size={12}>{r.when || r.d}</Txt></View>
               <View style={{ alignItems: 'flex-end' }}><Text style={{ color: t.text, fontSize: 18, ...H }}>{fmtKm(Number(r.km) || 0)} <Text style={{ fontSize: 12, color: t.muted, fontFamily: ff('400') }}>km</Text></Text><Txt muted size={12}>{r.time}</Txt></View>
             </Pressable>
