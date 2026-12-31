@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Svg, { Circle as SvgCircle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 import { MapCard } from '../Avatar';
@@ -10,7 +11,7 @@ import { motoStats } from '../moto';
 import { wxIcon, wxLabel, useWeather } from '../weather';
 import { openDefaultMusic } from '../music';
 import { Icon } from '../icons';
-import { useApp } from '../theme';
+import { mix, useApp } from '../theme';
 import { Linking } from 'react-native';
 import { Btn, Card, Chip, H, Screen, Sheet, Stat, Txt, ff } from '../ui';
 
@@ -96,22 +97,45 @@ export default function Grabar({ navigation, route: nav }: any) {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}><Chip label="Correr" on={kind === 'run'} onPress={() => setKind('run')} /><Chip label="Bici" on={kind === 'bike'} onPress={() => setKind('bike')} /><Chip label="Moto" on={kind === 'moto'} onPress={() => setKind('moto')} /><Chip label={gps === 'on' ? '● GPS' : gps === 'demo' ? '● Demo' : '○ GPS'} /></View>
-        <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.card, borderRadius: 26, padding: 4, borderWidth: 1, borderColor: t.border }}>
+            {([['run', 'Correr', 'run'], ['bike', 'Bici', 'bike'], ['moto', 'Moto', 'routes']] as const).map(([k, l, ic]) => (
+              <Pressable key={k} onPress={() => setKind(k)} style={{ flex: 1, height: 42, borderRadius: 22, backgroundColor: kind === k ? t.accent : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+                <Icon name={ic} size={16} color={kind === k ? t.onAccent : t.muted} /><Text style={{ color: kind === k ? t.onAccent : t.muted, fontFamily: ff('700'), fontSize: 14 }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: gps === 'on' ? '#16A34A33' : t.card, borderWidth: 1, borderColor: gps === 'on' ? '#16A34A' : t.border, justifyContent: 'center' }}><Text style={{ color: gps === 'on' ? '#22C55E' : t.muted, fontFamily: ff('700'), fontSize: 12 }}>{gps === 'on' ? '● GPS' : gps === 'demo' ? '● Demo' : '○ GPS'}</Text></View>
+        </View>
+        <View style={{ borderRadius: 28, overflow: 'hidden' }}>
           {guia && (gps === 'demo' || !here) ? <RealMap points={guia} h={260} kind={kind} avatarSize={40} moving={state === 'run'} /> : gps === 'demo' || !here ? <MapCard h={260} kind={kind} avatarSize={56} /> : <RealMap points={route.length && here && route[route.length - 1] !== here ? [...route, here] : route} center={here} h={260} kind={kind} avatarSize={56} follow guide={guia || []} moving={state === 'run'} />}
           <Pressable onPress={() => setMusic(true)} style={{ position: 'absolute', left: 12, bottom: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: playing ? t.accent : t.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name="music" size={20} color={playing ? t.onAccent : t.text} /></Pressable>
+          <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ position: 'absolute', left: 12, top: 12, height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
         </View>
-        <Pressable onPress={() => navigation.navigate('SOS', { auto: !!s.sos?.phone })} style={{ alignSelf: 'flex-end', height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: ff('700') }}>SOS</Text></Pressable>
         {guia ? <Card style={{ paddingVertical: 10 }}><Txt bold>🧭 Siguiendo la ruta «{guiaN}»</Txt><Txt muted size={12}>Pulsa Empezar y te iré diciendo por dónde ir. La línea azul del mapa es la ruta.</Txt></Card> : null}
-        {banner ? <Card style={{ backgroundColor: t.text }}><Text style={{ color: t.bg, fontWeight: '600' }}>🔊 {banner}</Text></Card> : null}
-        {wx ? <Card style={{ gap: 2, paddingVertical: 10 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Txt bold>{wxIcon(wx.code)} {Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}{byCity ? ` · según ${s.city}` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
-        <View><Txt muted size={13}>{state === 'pause' ? 'Tiempo · en pausa' : 'Tiempo'}</Txt><Text style={{ color: t.text, fontSize: 60, ...H, fontVariant: ['tabular-nums'] }}>{fmt(secs)}</Text></View>
-        <View style={{ flexDirection: 'row' }}>
-          <Stat label="Distancia" value={km.toFixed(2).replace('.', ',') + ' km'} />
-          <Stat label={kind === 'run' ? 'Ritmo' : 'Velocidad'} value={kind === 'run' ? pace(secs, km) : state === 'run' && gps === 'on' ? curSp.toFixed(0) + ' km/h' : secs < 10 ? '--' : (km / (secs / 3600)).toFixed(1).replace('.', ',') + ' km/h'} />
-          {kind === 'moto' ? <Stat label="Máx." value={maxSp.toFixed(0) + ' km/h'} /> : <Stat label="Vueltas" value={String(laps)} />}
+        {banner ? <Card style={{ backgroundColor: t.accent, borderColor: t.accent }}><Text style={{ color: t.onAccent, fontWeight: '600' }}>🔊 {banner}</Text></Card> : null}
+        {wx ? <Card style={{ gap: 2, paddingVertical: 10, backgroundColor: t.accentSoft, borderColor: t.accentSoft }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Txt bold>{wxIcon(wx.code)} {Math.round(wx.temp)}° · {wxLabel(wx.code)}</Txt><Txt muted size={13}>Humedad {Math.round(wx.hum)} %</Txt></View><Txt muted size={12}>Viento {Math.round(wx.wind)} km/h{wx.feels != null ? ` · Sensación ${Math.round(wx.feels)}°` : ''}{byCity ? ` · según ${s.city}` : ''}</Txt></Card> : wxStatus === 'loading' ? <Txt muted size={12}>Cargando el tiempo de tu zona…</Txt> : wxStatus === 'error' ? <Txt muted size={12}>No se pudo cargar el tiempo (sin conexión).</Txt> : <Txt muted size={12}>Activa la ubicación del móvil, o escribe tu ciudad en tu perfil, para ver el tiempo aquí.</Txt>}
+        <View style={{ borderRadius: 28, overflow: 'hidden', padding: 20, gap: 16 }}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+            <Defs><LinearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.accent} /><Stop offset="1" stopColor={mix(t.accent, '#000000', 0.5)} /></LinearGradient></Defs>
+            <Rect width="100%" height="100%" fill="url(#gg)" />
+            <SvgCircle cx="90%" cy="0%" r="100" fill="#FFFFFF" fillOpacity={0.1} />
+            <SvgCircle cx="75%" cy="115%" r="120" fill="#000000" fillOpacity={0.14} />
+          </Svg>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 12, fontFamily: ff('600'), letterSpacing: 1 }}>{state === 'pause' ? 'TIEMPO · EN PAUSA' : state === 'run' ? 'GRABANDO' : 'TIEMPO'}</Text>
+            <Text style={{ color: t.onAccent, fontSize: 64, lineHeight: 72, ...H, fontVariant: ['tabular-nums'] }}>{fmt(secs)}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([['Distancia', km.toFixed(2).replace('.', ',') + ' km'], [kind === 'run' ? 'Ritmo' : 'Velocidad', kind === 'run' ? pace(secs, km) : state === 'run' && gps === 'on' ? curSp.toFixed(0) + ' km/h' : secs < 10 ? '--' : (km / (secs / 3600)).toFixed(1).replace('.', ',') + ' km/h'], kind === 'moto' ? ['Máx.', maxSp.toFixed(0) + ' km/h'] : ['Vueltas', String(laps)]] as string[][]).map(([l, v]) => (
+              <View key={l} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8, alignItems: 'center' }}>
+                <Text style={{ color: t.onAccent, opacity: 0.85, fontSize: 11, fontFamily: ff('600') }}>{l}</Text>
+                <Text style={{ color: t.onAccent, fontSize: 17, ...H }}>{v}</Text>
+              </View>
+            ))}
+          </View>
         </View>
-        {state === 'idle' ? <><Btn label="Empezar" onPress={start} /><Btn kind="ghost" label="Series guiadas · 6 × 800 m" onPress={() => navigation.navigate('Series')} /></> : (
+        {state === 'idle' ? <><Pressable onPress={start} style={{ height: 66, borderRadius: 33, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 }}><Icon name="run" size={24} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 20, ...H }}>Empezar</Text></Pressable><Btn kind="ghost" label="Series guiadas · 6 × 800 m" onPress={() => navigation.navigate('Series')} /></> : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Btn kind="ghost" label={`Vuelta ${laps + 1}`} onPress={() => setLaps(laps + 1)} style={{ flex: 1 }} />
             <Btn label={state === 'run' ? 'Pausar' : 'Reanudar'} onPress={() => setState(state === 'run' ? 'pause' : 'run')} style={{ flex: 1 }} />
