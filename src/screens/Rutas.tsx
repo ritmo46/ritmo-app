@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { RealMap } from '../RealMap';
 import { useApp } from '../theme';
-import { Btn, Card, H, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
+import { Btn, Card, H, PageHero, Screen, SegTabs, Sheet, Txt, ff } from '../ui';
+import { Pic } from '../Pic';
 
 export default function Rutas({ navigation }: any) {
   const { t, s, set } = useApp();
@@ -14,24 +15,27 @@ export default function Rutas({ navigation }: any) {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: t.text, fontSize: 28, ...H }}>Rutas</Text>
-          <Pressable onPress={() => navigation.navigate('RutaCrear')} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.accent, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={{ color: t.onAccent, fontSize: 18, lineHeight: 20 }}>+</Text><Text style={{ color: t.onAccent, fontFamily: ff('700') }}>Crear ruta</Text></Pressable>
-        </View>
+        <Text style={{ color: t.text, fontSize: 28, ...H }}>Rutas</Text>
+        <PageHero label="Tus rutas" big={String(all.length)} unit={all.length === 1 ? 'ruta' : 'rutas'} sub={all.length ? 'Toca una para verla o salir con voz' : 'Dibuja una o guarda tus carreras'} pic="route" stats={[['Guardadas', String(all.filter((r) => !r.mine).length)], ['Creadas', String(all.filter((r) => r.mine).length)]]} action={{ label: 'Crear una ruta', onPress: () => navigation.navigate('RutaCrear') }} />
         <SegTabs options={[['Guardadas', 'Guardadas'], ['Creadas', 'Creadas']]} value={tab} onChange={setTab} />
         {list.length === 0 ? (
           <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 24 }}>
+            <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name="route" size={44} /></View>
             <Text style={{ color: t.text, fontSize: 17, ...H }}>{tab === 'Guardadas' ? 'Aún no has guardado rutas' : 'Aún no has creado rutas'}</Text>
             <Txt muted size={13} style={{ textAlign: 'center' }}>{tab === 'Guardadas' ? 'Al terminar una carrera con GPS, pulsa “Guardar como ruta” para repetirla cuando quieras.' : 'Dibuja una ruta en el mapa antes de salir y guárdala para tenerla a mano.'}</Txt>
             {tab === 'Creadas' ? <Btn label="Crear ruta" onPress={() => navigation.navigate('RutaCrear')} /> : <Btn label="Grabar una carrera" onPress={() => navigation.navigate('Grabar')} />}
           </Card>
         ) : null}
         {list.map((r) => (
-          <Card key={r.id} onPress={() => { setRk(0); setSel(r); }} style={{ gap: 10, padding: 12 }}>
-            {r.route ? <RealMap points={r.route} h={120} kind="run" avatarSize={30} radius={12} /> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}><Txt bold size={16}>{r.n}</Txt><Txt muted size={13}>{r.d} · Toca para verla</Txt></View>
-              <Pressable onPress={() => del(r.id)}><Txt muted size={12} style={{ textDecorationLine: 'underline' }}>Eliminar</Txt></Pressable>
+          <Card key={r.id} onPress={() => { setRk(0); setSel(r); }} style={{ gap: 12, padding: 12, borderRadius: 24 }}>
+            <View>
+              {r.route ? <RealMap points={r.route} h={150} kind="run" avatarSize={30} radius={16} /> : <View style={{ height: 150, borderRadius: 16, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Pic name="route" size={56} /></View>}
+              {r.d ? <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: t.accent, borderRadius: 14, paddingHorizontal: 12, height: 28, justifyContent: 'center' }}><Text style={{ color: t.onAccent, fontSize: 13, fontFamily: ff('700') }}>{r.d}</Text></View> : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}><Txt bold size={16}>{r.n || 'Ruta sin nombre'}</Txt><Txt muted size={12}>{r.mine ? 'Creada por ti' : 'Guardada de una carrera'}</Txt></View>
+              <Pressable onPress={() => { setRk(0); setSel(r); }} style={{ height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: t.accentSoft, justifyContent: 'center' }}><Text style={{ color: t.accentText, fontSize: 13, fontFamily: ff('700') }}>Abrir</Text></Pressable>
+              <Pressable onPress={() => del(r.id)} hitSlop={8} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.muted, fontSize: 18, lineHeight: 20 }}>×</Text></Pressable>
             </View>
           </Card>
         ))}

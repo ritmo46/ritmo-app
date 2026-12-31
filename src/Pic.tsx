@@ -64,6 +64,11 @@ const DR: Record<string, R> = {
   pin: (c, d) => (<>
     <Ellipse cx={24} cy={43} rx={9} ry={2.500} fill={c} opacity={0.35} /><Path d="M24 42S9 28 9 18.500a15 15 0 0 1 30 0C39 28 24 42 24 42z" fill={c} /><Circle cx={24} cy={18.500} r={6} fill={d} />
   </>),
+  route: (c, d) => (<>
+    <Path d="M12 38h14a7 7 0 0 0 0-14H22a7 7 0 0 1 0-14h14" {...S(c, 3.400)} strokeDasharray="1 0" />
+    <Circle cx={10} cy={38} r={5.500} fill={c} /><Circle cx={10} cy={38} r={2} fill={d} />
+    <Path d="M38 4a6 6 0 0 1 6 6c0 4.500-6 11-6 11s-6-6.500-6-11a6 6 0 0 1 6-6z" fill={c} /><Circle cx={38} cy={10} r={2.200} fill={d} />
+  </>),
   // Logros
   b_first: (c, d) => DR.shoe(c, d),
   b_n10: (c, d) => (<>
