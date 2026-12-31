@@ -17,7 +17,7 @@ export function bestStreak(acts: Act[]) {
 export type Badge = { id: string; icon: string; name: string; desc: string; done: boolean; pct: number; label: string };
 export function badges(acts: Act[]): Badge[] {
   const m = moves(acts), r = runs(acts);
-  const total = m.reduce((x, a) => x + a.km, 0), n = m.length, long = m.reduce((b, a) => Math.max(b, a.km), 0), streak = bestStreak(acts);
+  const total = m.reduce((x, a) => x + a.km, 0), n = m.length, long = m.reduce((b, a) => Math.max(b, a.km), 0), streak = bestStreak(acts), motoKm = acts.filter((a) => a.kind === 'moto').reduce((x, a) => x + a.km, 0);
   const mk = (id: string, icon: string, name: string, desc: string, val: number, goal: number, unit: string): Badge => ({ id, icon, name, desc, done: val >= goal, pct: Math.min(1, val / goal), label: val >= goal ? '¡Conseguido!' : `${unit === 'km' ? fmtKm(val) : Math.floor(val)} de ${goal} ${unit}` });
   return [
     mk('first', '👟', 'Primer paso', 'Registra tu primera actividad', n, 1, 'actividad'),
@@ -30,6 +30,14 @@ export function badges(acts: Act[]): Badge[] {
     mk('t100', '🚀', '100 km en total', 'Suma 100 km en tus actividades', total, 100, 'km'),
     mk('t500', '🏔️', '500 km en total', 'Suma 500 km en tus actividades', total, 500, 'km'),
     mk('t1000', '👑', '1000 km en total', 'Suma 1000 km en tus actividades', total, 1000, 'km'),
+    mk('n100', '', 'Centenario', 'Registra 100 actividades', n, 100, 'actividades'),
+    mk('n250', '', 'De otra liga', 'Registra 250 actividades', n, 250, 'actividades'),
+    mk('k42', '', 'Maratón', 'Recorre 42,2 km en una sola salida', long, 42.2, 'km'),
+    mk('t2500', '', 'Vuelta al mundo', 'Suma 2500 km en tus actividades', total, 2500, 'km'),
+    mk('t5000', '', 'Leyenda', 'Suma 5000 km en tus actividades', total, 5000, 'km'),
+    mk('s14', '', 'Dos semanas seguidas', 'Sal 14 días seguidos', streak, 14, 'días'),
+    mk('s30', '', 'Un mes sin parar', 'Sal 30 días seguidos', streak, 30, 'días'),
+    mk('m1000', '', 'Rey del asfalto', 'Suma 1000 km en moto', motoKm, 1000, 'km'),
     mk('s3', '📅', 'Racha de 3 días', 'Sal 3 días seguidos', streak, 3, 'días'),
     mk('s7', '⚡', 'Semana perfecta', 'Sal 7 días seguidos', streak, 7, 'días'),
   ];

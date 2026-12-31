@@ -1,3 +1,4 @@
+import { postFeed } from './feed';
 // Estadísticas calculadas con las actividades reales del usuario (s.uploads). Nada fijo.
 export type Act = { id: string; t: string; d?: string; km: number; pace: string; time: string; secs?: number; ts?: number; when: string; kind: 'run' | 'bike' | 'moto'; route?: any[]; splits?: number[]; uploaded?: boolean; eff?: string; shoe?: string };
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -62,6 +63,8 @@ export function daysLeft(period: string, now = new Date()) { return period === '
 export function saveActivity(s: any, set: (p: any) => void, act: Act) {
   const shoes = (s.shoes || []).map((z: any) => (act.kind === 'run' && z.def && !z.retired ? { ...z, km: +((z.km || 0) + act.km).toFixed(2) } : z));
   set({ uploads: [{ ...act, shoe: shoes.find((z: any) => z.def)?.id }, ...s.uploads], shoes });
+  // Comparte la actividad con tus clubes (si tu perfil no es privado y es reciente).
+  if (!s.priv?.profile && (!act.ts || Date.now() - act.ts < 2 * 86400000)) postFeed({ kind: act.kind, t: act.t, km: act.km, time: act.time }, s.fullName || s.name || 'Corredor');
 }
 
 // Cambia con qué zapatillas se hizo una actividad y mueve sus km de unas a otras.

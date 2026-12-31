@@ -129,6 +129,34 @@ const DR: Record<string, R> = {
   b_s7: (c, d) => (<>
     <Path d="M28 2L8 27h13l-4 19 23-28H26z" fill={c} /><Path d="M27 8L15 24" stroke={d} strokeWidth={1.800} strokeLinecap="round" opacity={0.5} />
   </>),
+  b_n100: (c, d) => (<>
+    <Path d="M24 3l17 6v13c0 11-7.500 19-17 23C14.500 41 7 33 7 22V9z" fill={c} /><Path d={star(24, 22, 9, 4)} fill={d} /><Path d="M14 38h20" {...S(c, 3)} opacity={0.6} />
+  </>),
+  b_n250: (c, d) => (<>
+    <Circle cx={24} cy={24} r={21} fill={c} /><Circle cx={24} cy={24} r={16} {...S(d, 1.800)} opacity={0.6} /><Path d={star(24, 24, 10.500, 4.400)} fill={d} /><Path d={star(24, 24, 4.500, 2)} fill={c} />
+  </>),
+  b_k42: (c, d) => (<>
+    <Path d="M14 3h9l5 15h-9z" fill={c} opacity={0.55} /><Path d="M34 3h-9l-5 15h9z" fill={c} opacity={0.85} /><Circle cx={24} cy={30} r={14} fill={c} />
+    <Path d="M14 38C9 34 8 27 11 21M34 38c5-4 6-11 3-17" {...S(d, 2.400)} opacity={0.8} /><Path d="M18 24l6 11 6-11" {...S(d, 3)} /><Path d="M18 24h12" {...S(d, 3)} />
+  </>),
+  b_t2500: (c, d) => (<>
+    <Circle cx={24} cy={24} r={13} fill={c} /><Ellipse cx={24} cy={24} rx={22} ry={7} {...S(c, 3.200)} transform="rotate(-20 24 24)" /><Path d="M14 22c6 3 14 3 20 0" {...S(d, 2.200)} opacity={0.7} />
+  </>),
+  b_t5000: (c, d) => (<>
+    <Path d={star(24, 25, 22, 10)} fill={c} /><Circle cx={24} cy={25} r={7} fill={d} /><Circle cx={24} cy={25} r={3} fill={c} />
+  </>),
+  b_s14: (c, d) => (<>
+    <Rect x={14} y={3} width={5} height={10} rx={2.500} fill={c} /><Rect x={29} y={3} width={5} height={10} rx={2.500} fill={c} /><Rect x={5} y={8} width={38} height={36} rx={7} fill={c} opacity={0.9} /><Path d="M5 19h38" stroke={d} strokeWidth={2} opacity={0.6} />
+    {[12, 20, 28, 36].map((x) => <G key={x}><Circle cx={x} cy={26} r={2.400} fill={d} /><Circle cx={x} cy={35} r={2.400} fill={d} /></G>)}
+  </>),
+  b_s30: (c, d) => (<>
+    <Rect x={14} y={3} width={5} height={10} rx={2.500} fill={c} /><Rect x={29} y={3} width={5} height={10} rx={2.500} fill={c} /><Rect x={5} y={8} width={38} height={36} rx={7} fill={c} opacity={0.9} /><Path d="M5 19h38" stroke={d} strokeWidth={2} opacity={0.6} />
+    <Path d="M14 31l7 7 13-13" {...S(d, 4.500)} />
+  </>),
+  b_m1000: (c, d) => (<>
+    <Circle cx={24} cy={24} r={21} fill={c} /><G transform="translate(8 9) scale(0.67)"><Circle cx={10} cy={33} r={8} {...S(d, 3.600)} /><Circle cx={38} cy={33} r={8} {...S(d, 3.600)} /><Path d="M15 23c0-4 3-7 7-7h5c3 0 5 1.500 6.500 4l1.500 3H15z" fill={d} /><Path d="M38 33l-4.500-13 2.500-6h5M10 33l8-6" {...S(d, 3.400)} /></G>
+  </>),
+  year: (c, d) => DR.b_s3(c, d),
   // Tiempo
   w_sun: (c) => (<><Circle cx={24} cy={24} r={10} fill={c} /><Path d={rays(24, 24, 15, 21)} {...S(c, 3.200)} /></>),
   w_part: (c, d) => (<><Circle cx={17} cy={16} r={7.500} fill={c} opacity={0.9} /><Path d={rays(17, 16, 11.500, 15.500)} {...S(c, 2.600)} opacity={0.9} /><Path d={cloud} fill={c} stroke={d} strokeWidth={2.400} transform="translate(2 -3)" /></>),

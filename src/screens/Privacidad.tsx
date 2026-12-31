@@ -6,7 +6,7 @@ import { Btn, Card, Hdr, Row, Screen, Sheet, Txt, H } from '../ui';
 
 const POLITICA = [
   ['Qué datos usa Ritmo', 'Ubicación precisa solo mientras grabas una actividad, creas una ruta o consultas el tiempo (nunca en segundo plano). Fotos que tú eliges o haces para tu perfil, tus actividades o tu club. Tu perfil, avatar, actividades, rutas y ajustes.'],
-  ['Dónde se guardan', 'En tu dispositivo. Solo si usas clubes o la copia de seguridad en la nube, parte de tus datos se guardan en nuestro servidor (Supabase): tu nombre, los km del mes, los mensajes del chat del club, la foto del club y, si activas la copia, tus actividades. Ritmo no vende tus datos ni muestra anuncios.'],
+  ['Dónde se guardan', 'En tu dispositivo. Solo si usas clubes o la copia de seguridad en la nube, parte de tus datos se guardan en nuestro servidor (Supabase): tu nombre, los km del mes, un resumen de tus actividades (deporte, km y tiempo) para tus compañeros de club, los kudos, los mensajes del chat del club, la foto del club y, si activas la copia, tus actividades. Ritmo no vende tus datos ni muestra anuncios.'],
   ['Con quién se comparten', 'Open-Meteo (tiempo y búsqueda de ciudades), BigDataCloud (nombre del lugar donde estás) y un servicio de ubicación aproximada por IP (solo si no das permiso de ubicación) reciben coordenadas o tu IP, sin tu nombre. Los mapas de OpenStreetMap se descargan desde sus servidores, que ven tu IP. Los miembros de tus clubes ven tu nombre, tus km del mes y tus mensajes.'],
   ['Tus derechos', 'Puedes exportar tus datos y borrar tu cuenta y todos tus datos en cualquier momento desde esta pantalla. También puedes pedirlo por correo.'],
   ['Menores', 'Ritmo no está dirigida a menores de 13 años.'],
